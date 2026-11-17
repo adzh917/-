@@ -1,0 +1,34 @@
+import { del, get, post, put } from './http'
+
+export const knowledgeApi = {
+  getSiteTitle: () => get('/api/siteTitle'),
+  updateSiteTitle: (title) => put('/api/siteTitle', { title }),
+  getIntro: () => get('/api/intro'),
+  updateIntro: (content) => put('/api/intro', { content }),
+
+  getNav: () => get('/api/nav'),
+  createTab: (payload) => post('/api/nav', payload),
+  renameTab: (tabId, name) => put(`/api/nav/${encodeURIComponent(tabId)}`, { name }),
+  deleteTab: (tabId) => del(`/api/nav/${encodeURIComponent(tabId)}`),
+
+  getSections: (tabId) => get(`/api/sections/${encodeURIComponent(tabId)}`),
+  createSection: (tabId, payload) => post(`/api/sections/${encodeURIComponent(tabId)}`, payload),
+  renameSection: (tabId, groupId, name) => put(`/api/sections/${encodeURIComponent(tabId)}/${encodeURIComponent(groupId)}`, { name }),
+  deleteSection: (tabId, groupId) => del(`/api/sections/${encodeURIComponent(tabId)}/${encodeURIComponent(groupId)}`),
+
+  getPages: (groupId) => get(`/api/pages/${encodeURIComponent(groupId)}`),
+  createPage: (groupId, payload) => post(`/api/pages/${encodeURIComponent(groupId)}`, payload),
+  renamePage: (groupId, pageId, title) => put(`/api/pages/${encodeURIComponent(groupId)}/${encodeURIComponent(pageId)}`, { title }),
+  deletePage: (groupId, pageId) => del(`/api/pages/${encodeURIComponent(groupId)}/${encodeURIComponent(pageId)}`),
+
+  getPageContent: (pageId) => get(`/api/pageContent/${encodeURIComponent(pageId)}`),
+  updatePageContent: (pageId, content, options = {}) => put(`/api/pageContent/${encodeURIComponent(pageId)}`, { content, ...options }),
+  getAllPages: () => get('/api/allPages'),
+  getNumbers: () => get('/api/numbers'),
+  cleanupImages: () => post('/api/cleanup-images', {}),
+  uploadImage: (file) => {
+    const form = new FormData()
+    form.append('image', file)
+    return post('/api/upload', form)
+  }
+}

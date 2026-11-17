@@ -1,0 +1,28 @@
+{
+  "name": "knowledge-base-vue",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1"
+  },
+  "dependencies": {
+    "@codemirror/lang-css": "^6.3.1",
+    "@codemirror/lang-html": "^6.4.11",
+    "@codemirror/lang-javascript": "^6.2.5",
+    "@codemirror/lang-json": "^6.0.2",
+    "@codemirror/lang-markdown": "^6.5.0",
+    "@codemirror/lang-python": "^6.2.1",
+    "@vitejs/plugin-vue": "^6.0.1",
+    "codemirror": "^6.0.2",
+    "markdown-it": "^14.2.0",
+    "pinia": "^3.0.3",
+    "quill": "^2.0.3",
+    "turndown": "^7.2.4",
+    "vite": "^7.2.4",
+    "vue": "^3.5.25",
+    "vue-router": "^4.6.3"
+  }
+}

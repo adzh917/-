@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JS Diagnostic</title>
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #101214;
+      color: #e8ecef;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      padding: 32px;
+    }
+    main {
+      max-width: 900px;
+      margin: 0 auto;
+      border: 1px solid #2f363d;
+      border-radius: 8px;
+      padding: 32px;
+      background: #181c20;
+    }
+    h1 {
+      margin-top: 0;
+      font-size: 24px;
+    }
+    pre {
+      min-height: 240px;
+      white-space: pre-wrap;
+      border: 1px solid #2f363d;
+      border-radius: 6px;
+      padding: 16px;
+      background: #0c0e10;
+      color: #8bdcc8;
+    }
+    button {
+      padding: 8px 12px;
+      border: 1px solid #2f363d;
+      border-radius: 6px;
+      background: #20262b;
+      color: #e8ecef;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>JS Diagnostic Page</h1>
+    <p>This page only logs visibility/focus events. It does not call focus, open, notification, alert, confirm, or change the title after load.</p>
+    <p>Test URL: <code>/diagnostic-js.html</code></p>
+    <button id="clear">Clear log</button>
+    <pre id="log"></pre>
+  </main>
+  <script>
+    const logEl = document.getElementById('log');
+    const clearBtn = document.getElementById('clear');
+    let count = 0;
+
+    function log(message) {
+      const now = new Date().toLocaleTimeString();
+      count += 1;
+      logEl.textContent += `[${count}] ${now} ${message}\n`;
+    }
+
+    clearBtn.addEventListener('click', () => {
+      logEl.textContent = '';
+      count = 0;
+      log('log cleared');
+    });
+
+    window.addEventListener('focus', () => log('window focus'));
+    window.addEventListener('blur', () => log('window blur'));
+    document.addEventListener('visibilitychange', () => log(`visibility ${document.visibilityState}`));
+    window.addEventListener('pageshow', (event) => log(`pageshow persisted=${event.persisted}`));
+    window.addEventListener('pagehide', (event) => log(`pagehide persisted=${event.persisted}`));
+
+    log('loaded');
+  </script>
+</body>
+</html>

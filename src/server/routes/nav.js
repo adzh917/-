@@ -1,0 +1,56 @@
+const express = require('express');
+const { readJSON, writeJSON } = require('../storage/jsonStore');
+
+const router = express.Router();
+
+router.get('/nav', (req, res) => {
+  res.json(readJSON('nav.json') || []);
+});
+
+router.post('/nav', (req, res) => {
+  const nav = readJSON('nav.json') || [];
+  const { id, name } = req.body;
+  if (nav.find((tab) => tab.id === id)) return res.status(400).json({ error: 'ID已存在' });
+  nav.push({ id, name });
+  writeJSON('nav.json', nav);
+  res.status(201).json({ success: true });
+});
+
+router.put('/nav/:id', (req, res) => {
+  const nav = readJSON('nav.json') || [];
+  const { id } = req.params;
+  const { name } = req.body;
+  if (!name) return res.status(400).json({ error: '名称不能为空' });
+  const tab = nav.find((item) => item.id === id);
+  if (!tab) return res.status(404).json({ error: '项目不存在' });
+  tab.name = name;
+  writeJSON('nav.json', nav);
+  res.json({ success: true });
+});
+
+router.delete('/nav/:id', (req, res) => {
+  const { id } = req.params;
+  const nav = (readJSON('nav.json') || []).filter((tab) => tab.id !== id);
+  writeJSON('nav.json', nav);
+
+  const groups = readJSON('groups.json') || {};
+  const pages = readJSON('pages.json') || {};
+  const contents = readJSON('pageContents.json') || {};
+
+  if (groups[id]) {
+    const groupIds = groups[id].map((group) => group.id);
+    groupIds.forEach((groupId) => {
+      const pageList = pages[groupId] || [];
+      pageList.forEach((page) => delete contents[page.id]);
+      delete pages[groupId];
+    });
+    delete groups[id];
+    writeJSON('groups.json', groups);
+    writeJSON('pages.json', pages);
+    writeJSON('pageContents.json', contents);
+  }
+
+  res.json({ success: true });
+});
+
+module.exports = router;

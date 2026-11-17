@@ -1,0 +1,171 @@
+<template>
+  <Breadcrumb :items="breadcrumbItems" />
+  <div class="page-meta">
+    <h1>{{ pageTitle }}</h1>
+    <div v-if="!editing" class="page-actions">
+      <label class="page-option">
+        <input v-model="dropCap" type="checkbox">
+        <span>首字下沉</span>
+      </label>
+      <button class="btn btn-sm" type="button" title="重命名此页面" @click="renameCurrentPage">✎ 重命名</button>
+      <button class="btn btn-sm" type="button" @click="enterEditMode">✎ 编辑</button>
+    </div>
+  </div>
+
+  <div v-if="conflicts.length > 0" class="conflict-warning">
+    ⚠️ 编号冲突：其他页面也使用了此编号：
+    <RouterLink
+      v-for="(page, index) in conflicts"
+      :key="page.pageId"
+      :to="{ name: 'admin-content', params: { pageId: page.pageId } }"
+      target="_blank"
+    >
+      {{ page.title }}{{ index < conflicts.length - 1 ? '、' : '' }}
+    </RouterLink>
+  </div>
+
+  <article v-if="!editing" class="page-content" v-html="contentHtml"></article>
+  <RichTextEditor
+    v-else
+    :model-value="contentHtml"
+    @save="saveContent"
+    @cancel="cancelEdit"
+  />
+  <NumberConflictPanel ref="numberPanelRef" />
+</template>
+
+<script setup>
+import { computed, onMounted, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
+import Breadcrumb from '../../components/Breadcrumb.vue'
+import NumberConflictPanel from '../../components/NumberConflictPanel.vue'
+import RichTextEditor from '../../components/RichTextEditor.vue'
+import { knowledgeApi } from '../../api/knowledge'
+import { useKnowledgeStore } from '../../stores/knowledge'
+import { useUiStore } from '../../stores/ui'
+import { extractNumberFromContent } from '../../utils/id'
+
+const route = useRoute()
+const store = useKnowledgeStore()
+const ui = useUiStore()
+const contentHtml = ref('<p>加载中...</p>')
+const pageTitle = ref('页面')
+const dropCap = ref(true)
+const editing = ref(false)
+const loadingPage = ref(false)
+const revertingDropCap = ref(false)
+const conflicts = ref([])
+const numberPanelRef = ref(null)
+const resolvedGroupId = ref('')
+const resolvedTabId = ref('')
+const pageId = computed(() => route.params.pageId)
+const tabId = computed(() => route.query.tab)
+const groupId = computed(() => route.query.group)
+const currentTab = computed(() => store.nav.find((tab) => tab.id === (resolvedTabId.value || tabId.value)))
+const breadcrumbItems = computed(() => [
+  { label: '首页', to: '/' },
+  ...(currentTab.value ? [{ label: currentTab.value.name, to: { name: 'admin-section', params: { tabId: currentTab.value.id } } }] : []),
+  { label: pageTitle.value }
+])
+
+async function loadData() {
+  loadingPage.value = true
+  try {
+    await store.refreshNav()
+    const contentData = await knowledgeApi.getPageContent(pageId.value)
+    contentHtml.value = contentData.content || '<p>暂无内容</p>'
+    dropCap.value = contentData.dropCap !== false
+
+    resolvedGroupId.value = groupId.value || ''
+    resolvedTabId.value = tabId.value || ''
+    if (!resolvedGroupId.value || !resolvedTabId.value) {
+      const allPages = await knowledgeApi.getAllPages()
+      const found = allPages.find((page) => page.pageId === pageId.value)
+      if (found) {
+        resolvedGroupId.value = found.groupId
+        resolvedTabId.value = found.tabId
+      }
+    }
+
+    if (resolvedGroupId.value) {
+      const pages = await knowledgeApi.getPages(resolvedGroupId.value)
+      const page = pages.find((item) => item.id === pageId.value)
+      pageTitle.value = page?.title || '页面'
+    }
+
+    await updateConflictWarning()
+  } finally {
+    loadingPage.value = false
+  }
+}
+
+function enterEditMode() {
+  editing.value = true
+}
+
+function cancelEdit() {
+  editing.value = false
+}
+
+async function saveContent(content) {
+  try {
+    await knowledgeApi.updatePageContent(pageId.value, content, { dropCap: dropCap.value })
+    contentHtml.value = content
+    editing.value = false
+    ui.toast('内容已保存')
+    await updateConflictWarning()
+    await numberPanelRef.value?.refresh?.()
+  } catch (error) {
+    ui.toast(`保存失败：${error.message}`)
+  }
+}
+
+watch(dropCap, async (enabled, previous) => {
+  if (previous === undefined || editing.value || loadingPage.value || revertingDropCap.value) return
+  try {
+    await knowledgeApi.updatePageContent(pageId.value, contentHtml.value, { dropCap: enabled })
+    ui.toast(enabled ? '只读端已开启首字下沉' : '只读端已关闭首字下沉')
+  } catch (error) {
+    revertingDropCap.value = true
+    dropCap.value = previous
+    await Promise.resolve()
+    revertingDropCap.value = false
+    ui.toast(`保存失败：${error.message}`)
+  }
+})
+
+async function renameCurrentPage() {
+  if (!resolvedGroupId.value) {
+    ui.toast('无法重命名：缺少组别信息')
+    return
+  }
+  const title = await ui.prompt({ title: '重命名页面', placeholder: '输入新标题', defaultValue: pageTitle.value })
+  if (!title) return
+  try {
+    await knowledgeApi.renamePage(resolvedGroupId.value, pageId.value, title)
+    pageTitle.value = title
+    ui.toast('页面已重命名')
+  } catch (error) {
+    ui.toast(`重命名失败：${error.message}`)
+  }
+}
+
+async function updateConflictWarning() {
+  const num = extractNumberFromContent(contentHtml.value)
+  if (!num) {
+    conflicts.value = []
+    return
+  }
+  const all = await knowledgeApi.getNumbers()
+  const pages = all[num]
+  conflicts.value = pages && pages.length > 1
+    ? pages.filter((page) => page.pageId !== pageId.value)
+    : []
+}
+
+onMounted(loadData)
+watch(pageId, () => {
+  editing.value = false
+  loadData()
+})
+</script>

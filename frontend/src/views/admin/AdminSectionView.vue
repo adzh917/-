@@ -1,0 +1,151 @@
+<template>
+  <Breadcrumb :items="breadcrumbItems" />
+
+  <EmptyState v-if="groups.length === 0">暂无组别，请新建一个组。</EmptyState>
+  <section v-for="group in groups" :key="group.id" class="group-block">
+    <div class="group-header">
+      <span class="group-name">📂 {{ group.name }}</span>
+      <div class="group-actions">
+        <button class="btn btn-sm rename-group-btn" type="button" @click="renameGroup(group)">✎ 重命名</button>
+        <button class="btn btn-sm add-entry-btn" type="button" @click="addPage(group)">+ 条目</button>
+        <button class="btn btn-sm btn-danger del-group-btn" type="button" @click="deleteGroup(group)">删除组</button>
+      </div>
+    </div>
+    <div class="group-body">
+      <div v-if="(pagesByGroup[group.id] || []).length === 0" class="empty-hint">此组暂无条目</div>
+      <div v-for="page in pagesByGroup[group.id] || []" :key="page.id" class="entry-item">
+        <RouterLink
+          class="entry-link"
+          :to="{ name: 'admin-content', params: { pageId: page.id }, query: { tab: tabId, group: group.id } }"
+        >
+          {{ page.title }}
+        </RouterLink>
+        <div class="entry-actions">
+          <button class="btn btn-sm rename-page-btn" type="button" @click="renamePage(group, page)">✎</button>
+          <button class="btn btn-sm btn-danger del-page-btn" type="button" @click="deletePage(group, page)">×</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</template>
+
+<script setup>
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
+import Breadcrumb from '../../components/Breadcrumb.vue'
+import EmptyState from '../../components/EmptyState.vue'
+import { knowledgeApi } from '../../api/knowledge'
+import { useKnowledgeStore } from '../../stores/knowledge'
+import { useUiStore } from '../../stores/ui'
+import { useSectionActionsStore } from '../../stores/sectionActions'
+import { generateId } from '../../utils/id'
+
+const route = useRoute()
+const store = useKnowledgeStore()
+const ui = useUiStore()
+const sectionActions = useSectionActionsStore()
+const groups = ref([])
+const pagesByGroup = ref({})
+const tabId = computed(() => route.params.tabId)
+const currentTab = computed(() => store.nav.find((tab) => tab.id === tabId.value))
+const breadcrumbItems = computed(() => [
+  { label: '首页', to: '/' },
+  { label: currentTab.value?.name || '项目' }
+])
+
+async function loadData() {
+  await store.refreshNav()
+  groups.value = await knowledgeApi.getSections(tabId.value)
+  const entries = await Promise.all(groups.value.map(async (group) => [group.id, await knowledgeApi.getPages(group.id)]))
+  pagesByGroup.value = Object.fromEntries(entries)
+}
+
+async function addGroup() {
+  const name = await ui.prompt({ title: '新建组别', placeholder: '输入组别名称' })
+  if (!name) return
+  try {
+    await knowledgeApi.createSection(tabId.value, { id: generateId(), name })
+    ui.toast(`组别「${name}」已创建`)
+    await loadData()
+  } catch (error) {
+    ui.toast(`创建失败：${error.message}`)
+  }
+}
+
+async function renameGroup(group) {
+  const name = await ui.prompt({ title: '重命名组别', placeholder: '输入新名称', defaultValue: group.name })
+  if (!name) return
+  try {
+    await knowledgeApi.renameSection(tabId.value, group.id, name)
+    ui.toast('组别已重命名')
+    await loadData()
+  } catch (error) {
+    ui.toast(`重命名失败：${error.message}`)
+  }
+}
+
+async function deleteGroup(group) {
+  const ok = await ui.confirm({
+    title: '删除组别',
+    message: `确定删除组「${group.name}」及其所有条目吗？`
+  })
+  if (!ok) return
+  try {
+    await knowledgeApi.deleteSection(tabId.value, group.id)
+    ui.toast('组别已删除')
+    await loadData()
+  } catch (error) {
+    ui.toast(`删除失败：${error.message}`)
+  }
+}
+
+async function addPage(group) {
+  const title = await ui.prompt({ title: '新建条目', placeholder: '输入条目标题' })
+  if (!title) return
+  try {
+    await knowledgeApi.createPage(group.id, { id: generateId(), title })
+    ui.toast(`条目「${title}」已创建`)
+    await loadData()
+  } catch (error) {
+    ui.toast(`创建失败：${error.message}`)
+  }
+}
+
+async function renamePage(group, page) {
+  const title = await ui.prompt({ title: '重命名条目', placeholder: '输入新标题', defaultValue: page.title })
+  if (!title) return
+  try {
+    await knowledgeApi.renamePage(group.id, page.id, title)
+    ui.toast('条目已重命名')
+    await loadData()
+  } catch (error) {
+    ui.toast(`重命名失败：${error.message}`)
+  }
+}
+
+async function deletePage(group, page) {
+  const ok = await ui.confirm({
+    title: '删除条目',
+    message: `确定删除条目「${page.title}」吗？`
+  })
+  if (!ok) return
+  try {
+    await knowledgeApi.deletePage(group.id, page.id)
+    ui.toast('条目已删除')
+    await loadData()
+  } catch (error) {
+    ui.toast(`删除失败：${error.message}`)
+  }
+}
+
+onMounted(() => {
+  sectionActions.setAddGroup(addGroup)
+  loadData()
+})
+
+onBeforeUnmount(() => {
+  sectionActions.clearAddGroup(addGroup)
+})
+
+watch(tabId, loadData)
+</script>

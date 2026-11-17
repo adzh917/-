@@ -1,0 +1,76 @@
+<template>
+  <ReadonlyLoader :show="loading" />
+  <div class="container">
+    <header class="readonly-home-header">
+      <RouterLink class="logo-link" :to="{ name: 'readonly-home' }" aria-label="首页">
+        <img src="/readonly/logo.svg" alt="剑与书" class="logo-icon" width="100" height="100">
+      </RouterLink>
+      <div>
+        <h1>{{ siteTitle }}</h1>
+        <div class="subtitle">LIBRARY TERMINAL</div>
+      </div>
+    </header>
+
+    <div class="intro-card intro-reveal" v-html="introHtml"></div>
+
+    <div class="tabs-grid">
+      <div v-if="nav.length === 0" class="empty-state">暂无项目</div>
+      <RouterLink
+        v-for="(tab, index) in nav"
+        :key="tab.id"
+        class="tab-card intro-reveal"
+        :style="{ animationDelay: `${index * 0.05}s` }"
+        :to="{ name: 'readonly-section', params: { tabId: tab.id } }"
+      >
+        {{ tab.name }}
+      </RouterLink>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { onMounted, ref } from 'vue'
+import ReadonlyLoader from '../../components/ReadonlyLoader.vue'
+import { knowledgeApi } from '../../api/knowledge'
+
+const loading = ref(true)
+const nav = ref([])
+const introHtml = ref('')
+const siteTitle = ref('知识库')
+
+onMounted(async () => {
+  try {
+    const [navData, introData, siteData] = await Promise.all([
+      knowledgeApi.getNav(),
+      knowledgeApi.getIntro(),
+      knowledgeApi.getSiteTitle()
+    ])
+    nav.value = navData
+    introHtml.value = introData.content || '<p>欢迎访问终端。</p>'
+    siteTitle.value = siteData.title || '知识库'
+  } finally {
+    loading.value = false
+  }
+})
+</script>
+
+<style scoped>
+.readonly-home-header {
+  position: relative;
+  text-align: center;
+  padding: 3rem 0 2rem;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 3rem;
+}
+
+.logo-link {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.readonly-home-header h1 {
+  margin: 0;
+}
+</style>
