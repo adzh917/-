@@ -3,7 +3,7 @@
   <div class="container">
     <header class="readonly-home-header">
       <RouterLink class="logo-link" :to="{ name: 'readonly-home' }" aria-label="首页">
-        <img src="/readonly/logo.svg" alt="剑与书" class="logo-icon" width="100" height="100">
+        <img :src="logoSrc" :alt="logoAlt" class="logo-icon" width="100" height="100">
       </RouterLink>
       <div>
         <h1>{{ siteTitle }}</h1>
@@ -29,7 +29,7 @@
 </template>
 
 <script setup>
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import ReadonlyLoader from '../../components/ReadonlyLoader.vue'
 import { knowledgeApi } from '../../api/knowledge'
 
@@ -37,17 +37,22 @@ const loading = ref(true)
 const nav = ref([])
 const introHtml = ref('')
 const siteTitle = ref('知识库')
+const useSpecialLogo = ref(false)
+const logoSrc = computed(() => useSpecialLogo.value ? '/readonly/special-logo.svg' : '/readonly/logo.svg')
+const logoAlt = computed(() => useSpecialLogo.value ? '特殊书本标志' : '书本标志')
 
 onMounted(async () => {
   try {
-    const [navData, introData, siteData] = await Promise.all([
+    const [navData, introData, siteData, appearanceData] = await Promise.all([
       knowledgeApi.getNav(),
       knowledgeApi.getIntro(),
-      knowledgeApi.getSiteTitle()
+      knowledgeApi.getSiteTitle(),
+      knowledgeApi.getSiteAppearance()
     ])
     nav.value = navData
     introHtml.value = introData.content || '<p>欢迎访问终端。</p>'
     siteTitle.value = siteData.title || '知识库'
+    useSpecialLogo.value = appearanceData.useSpecialLogo === true
   } finally {
     loading.value = false
   }

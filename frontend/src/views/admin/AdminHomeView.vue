@@ -21,6 +21,14 @@
     </div>
   </section>
 
+  <section class="site-options">
+    <h2 class="section-title">只读端外观</h2>
+    <label class="page-option">
+      <input v-model="useSpecialLogo" type="checkbox">
+      <span>使用特殊 logo</span>
+    </label>
+  </section>
+
   <h2 class="section-title">项目</h2>
 
   <div class="tab-grid">
@@ -41,7 +49,7 @@
 </template>
 
 <script setup>
-import { nextTick, onMounted, ref } from 'vue'
+import { nextTick, onMounted, ref, watch } from 'vue'
 import { knowledgeApi } from '../../api/knowledge'
 import { useKnowledgeStore } from '../../stores/knowledge'
 import { useUiStore } from '../../stores/ui'
@@ -52,12 +60,21 @@ const ui = useUiStore()
 const introHtml = ref('<p>加载中...</p>')
 const introRef = ref(null)
 const introEditing = ref(false)
+const useSpecialLogo = ref(false)
+const loadingAppearance = ref(false)
+const revertingAppearance = ref(false)
 let originalIntroHtml = ''
 
 onMounted(async () => {
-  const data = await knowledgeApi.getIntro()
+  loadingAppearance.value = true
+  const [data, appearance] = await Promise.all([
+    knowledgeApi.getIntro(),
+    knowledgeApi.getSiteAppearance()
+  ])
   originalIntroHtml = data.content || '<p>欢迎来到知识库。</p>'
   introHtml.value = originalIntroHtml
+  useSpecialLogo.value = appearance.useSpecialLogo === true
+  loadingAppearance.value = false
 })
 
 async function editIntro() {
@@ -83,6 +100,20 @@ async function saveIntro() {
     ui.toast(`保存失败：${error.message}`)
   }
 }
+
+watch(useSpecialLogo, async (enabled, previous) => {
+  if (previous === undefined || loadingAppearance.value || revertingAppearance.value) return
+  try {
+    await knowledgeApi.updateSiteAppearance({ useSpecialLogo: enabled })
+    ui.toast(enabled ? '只读端已使用特殊 logo' : '只读端已使用默认书本 logo')
+  } catch (error) {
+    revertingAppearance.value = true
+    useSpecialLogo.value = previous
+    await Promise.resolve()
+    revertingAppearance.value = false
+    ui.toast(`保存失败：${error.message}`)
+  }
+})
 
 async function addTab() {
   const name = await ui.prompt({ title: '新建项目', placeholder: '输入项目名称' })

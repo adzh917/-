@@ -541,11 +541,11 @@ header .subtitle {
 .page-content.has-drop-cap > p:first-of-type {
   text-indent: 0;
 }
-.page-content:not(.has-drop-cap) > p:first-of-type {
+.page-content.has-paragraph-indent > p {
   text-indent: 2em;
 }
-.page-content p + p {
-  text-indent: 2em;
+.page-content.has-drop-cap > p:first-of-type {
+  text-indent: 0;
 }
 
 /* 终端加载覆盖层 */

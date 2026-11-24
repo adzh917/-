@@ -21,6 +21,10 @@
   min-height: 80px;
 }
 
+.site-options {
+  margin-bottom: 2.5rem;
+}
+
 .intro-actions,
 .page-actions {
   display: flex;
@@ -105,43 +109,6 @@
 .markdown-editor:focus-within {
   border-color: var(--accent);
   box-shadow: var(--shadow-md);
-}
-
-.markdown-editor .cm-editor {
-  min-height: 560px;
-  background: var(--surface);
-  color: var(--text);
-  font-family: var(--font-serif);
-  font-size: 1.05rem;
-  line-height: 1.85;
-}
-
-.markdown-editor .cm-editor.cm-focused {
-  outline: none;
-}
-
-.markdown-editor .cm-content {
-  padding: 2rem;
-}
-
-.markdown-editor .cm-scroller {
-  min-height: 560px;
-}
-
-.markdown-editor .cm-gutters {
-  background: #fafaf8;
-  border-right: 1px solid var(--border-light);
-  color: var(--text-tertiary);
-}
-
-.markdown-editor .cm-activeLine,
-.markdown-editor .cm-activeLineGutter {
-  background: #f7f5f1;
-}
-
-.markdown-editor .cm-selectionBackground,
-.markdown-editor .cm-focused .cm-selectionBackground {
-  background: rgba(44, 44, 44, 0.16);
 }
 
 .ql-toolbar.ql-snow {

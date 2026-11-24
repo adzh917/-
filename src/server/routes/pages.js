@@ -23,7 +23,7 @@ router.post('/pages/:groupId', (req, res) => {
   writeJSON('pages.json', pages);
 
   const contents = readJSON('pageContents.json') || {};
-  if (!contents[id]) contents[id] = { content: '<p>新页面内容</p>', dropCap: true };
+  if (!contents[id]) contents[id] = { content: '<p>新页面内容</p>', dropCap: true, paragraphIndent: true };
   writeJSON('pageContents.json', contents);
 
   res.status(201).json({ success: true });
@@ -68,7 +68,8 @@ router.get('/pageContent/:pageId', (req, res) => {
   const pageContent = contents[req.params.pageId] || { content: '<p>空</p>' };
   res.json({
     ...pageContent,
-    dropCap: pageContent.dropCap !== false
+    dropCap: pageContent.dropCap !== false,
+    paragraphIndent: pageContent.paragraphIndent !== false
   });
 });
 
@@ -78,7 +79,8 @@ router.put('/pageContent/:pageId', (req, res) => {
   contents[req.params.pageId] = {
     ...previous,
     content: req.body.content,
-    dropCap: req.body.dropCap !== undefined ? req.body.dropCap !== false : previous.dropCap !== false
+    dropCap: req.body.dropCap !== undefined ? req.body.dropCap !== false : previous.dropCap !== false,
+    paragraphIndent: req.body.paragraphIndent !== undefined ? req.body.paragraphIndent !== false : previous.paragraphIndent !== false
   };
   writeJSON('pageContents.json', contents);
   res.json({ success: true });

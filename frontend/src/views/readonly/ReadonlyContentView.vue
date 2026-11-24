@@ -13,7 +13,11 @@
       <strong>{{ pageTitle }}</strong>
     </div>
     <h1 class="page-title">{{ pageTitle }}</h1>
-    <div class="page-content intro-reveal" :class="{ 'has-drop-cap': dropCap }" v-html="contentHtml"></div>
+    <div
+      class="page-content intro-reveal"
+      :class="{ 'has-drop-cap': dropCap, 'has-paragraph-indent': paragraphIndent }"
+      v-html="contentHtml"
+    ></div>
   </div>
 </template>
 
@@ -32,6 +36,7 @@ const nav = ref([])
 const pageTitle = ref('页面')
 const contentHtml = ref('<p>暂无内容</p>')
 const dropCap = ref(true)
+const paragraphIndent = ref(true)
 const currentTab = computed(() => nav.value.find((tab) => tab.id === tabId.value))
 
 async function loadData() {
@@ -59,6 +64,7 @@ async function loadData() {
     }
     contentHtml.value = contentData.content || '<p>暂无内容</p>'
     dropCap.value = contentData.dropCap !== false
+    paragraphIndent.value = contentData.paragraphIndent !== false
   } finally {
     loading.value = false
   }

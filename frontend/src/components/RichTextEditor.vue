@@ -14,7 +14,6 @@
         <button class="btn btn-sm" type="button" @click="alignSelection('left')">左对齐</button>
         <button class="btn btn-sm" type="button" @click="alignSelection('center')">居中</button>
         <button class="btn btn-sm" type="button" @click="alignSelection('right')">右对齐</button>
-        <button class="btn btn-sm" type="button" @click="alignSelection('justify')">两端</button>
         <button class="btn btn-sm" type="button" @click="insertCodeBlock">代码块</button>
         <button class="btn btn-sm" type="button" @click="linkDialogOpen = true">内部链接</button>
         <button class="btn btn-sm" type="button" @click="imageHandler">上传图片</button>
@@ -32,15 +31,16 @@
 </template>
 
 <script setup>
-import { markdown as markdownLanguage } from '@codemirror/lang-markdown'
 import { css } from '@codemirror/lang-css'
 import { html } from '@codemirror/lang-html'
 import { javascript } from '@codemirror/lang-javascript'
 import { json } from '@codemirror/lang-json'
+import { markdown as markdownLanguage } from '@codemirror/lang-markdown'
 import { python } from '@codemirror/lang-python'
-import { LanguageDescription } from '@codemirror/language'
+import { HighlightStyle, LanguageDescription, syntaxHighlighting } from '@codemirror/language'
 import { EditorState } from '@codemirror/state'
 import { EditorView, placeholder } from '@codemirror/view'
+import { tags } from '@lezer/highlight'
 import { basicSetup } from 'codemirror'
 import MarkdownIt from 'markdown-it'
 import TurndownService from 'turndown'
@@ -76,7 +76,8 @@ const alignClassMap = {
   right: 'ql-align-right',
   justify: 'ql-align-justify'
 }
-const alignStartPattern = /^:::\s*(left|center|right|justify)\s*$/
+const explicitAligns = ['left', 'center', 'right']
+const alignStartPattern = /^:::\s*(left|center|right)\s*$/
 const alignEndPattern = /^:::\s*$/
 const codeLanguages = [
   LanguageDescription.of({
@@ -110,6 +111,73 @@ const codeLanguages = [
     support: python()
   })
 ]
+const editorHighlightStyle = HighlightStyle.define([
+  { tag: tags.heading, color: '#1f2937', fontWeight: '700' },
+  { tag: tags.heading1, fontSize: '1.45em' },
+  { tag: tags.heading2, fontSize: '1.25em' },
+  { tag: tags.strong, fontWeight: '700', color: '#111827' },
+  { tag: tags.emphasis, fontStyle: 'italic', color: '#374151' },
+  { tag: tags.link, color: '#2563eb', textDecoration: 'underline' },
+  { tag: tags.url, color: '#2563eb' },
+  { tag: tags.quote, color: '#6b7280', fontStyle: 'italic' },
+  { tag: tags.monospace, color: '#9a3412', backgroundColor: '#fff7ed' },
+  { tag: tags.keyword, color: '#7c3aed' },
+  { tag: tags.atom, color: '#0f766e' },
+  { tag: tags.bool, color: '#0f766e' },
+  { tag: tags.number, color: '#b45309' },
+  { tag: tags.string, color: '#047857' },
+  { tag: tags.comment, color: '#6b7280', fontStyle: 'italic' },
+  { tag: tags.variableName, color: '#1d4ed8' },
+  { tag: tags.definition(tags.variableName), color: '#be123c' },
+  { tag: tags.punctuation, color: '#6b7280' },
+  { tag: tags.processingInstruction, color: '#9333ea' }
+])
+const editorTheme = EditorView.theme({
+  '&': {
+    minHeight: '560px',
+    backgroundColor: 'var(--surface)',
+    color: 'var(--text)',
+    fontFamily: 'var(--font-serif)',
+    fontSize: '1.05rem',
+    lineHeight: '1.85'
+  },
+  '&.cm-focused': {
+    outline: 'none'
+  },
+  '.cm-content': {
+    padding: '2rem',
+    caretColor: 'var(--accent)'
+  },
+  '.cm-line': {
+    padding: '0 2px'
+  },
+  '.cm-scroller': {
+    minHeight: '560px'
+  },
+  '.cm-selectionBackground': {
+    backgroundColor: 'rgba(37, 99, 235, 0.28) !important'
+  },
+  '&.cm-focused .cm-selectionBackground': {
+    backgroundColor: 'rgba(37, 99, 235, 0.36) !important'
+  },
+  '.cm-content ::selection': {
+    backgroundColor: 'rgba(37, 99, 235, 0.36)'
+  },
+  '.cm-activeLine': {
+    backgroundColor: 'transparent'
+  },
+  '.cm-activeLineGutter': {
+    backgroundColor: 'transparent'
+  },
+  '.cm-gutters': {
+    backgroundColor: '#fafaf8',
+    borderRight: '1px solid var(--border-light)',
+    color: 'var(--text-tertiary)'
+  },
+  '.cm-placeholder': {
+    color: 'var(--text-tertiary)'
+  }
+})
 
 const turndown = new TurndownService({
   headingStyle: 'atx',
@@ -121,11 +189,19 @@ function getNodeAlignment(node) {
   if (!node || node.nodeType !== 1) return ''
   if (node.classList?.contains('ql-align-center')) return 'center'
   if (node.classList?.contains('ql-align-right')) return 'right'
-  if (node.classList?.contains('ql-align-justify')) return 'justify'
   if (node.classList?.contains('ql-align-left')) return 'left'
+  if (node.classList?.contains('ql-align-justify')) return 'justify'
 
   const textAlign = node.style?.textAlign || ''
   return ['left', 'center', 'right', 'justify'].includes(textAlign) ? textAlign : ''
+}
+
+function markBlockquote(content) {
+  return content
+    .trim()
+    .split('\n')
+    .map((line) => line.startsWith('>') ? line : `> ${line}`)
+    .join('\n')
 }
 
 function alignedNodeMarkdown(node, content) {
@@ -135,6 +211,9 @@ function alignedNodeMarkdown(node, content) {
   if (/^h[1-6]$/.test(tagName)) {
     return `${'#'.repeat(Number(tagName[1]))} ${cleanContent}`
   }
+  if (tagName === 'blockquote') {
+    return markBlockquote(cleanContent)
+  }
   return cleanContent
 }
 
@@ -143,7 +222,17 @@ turndown.addRule('alignedBlock', {
   replacement: (content, node) => {
     const align = getNodeAlignment(node)
     const body = alignedNodeMarkdown(node, content)
-    return body ? `\n\n::: ${align}\n${body}\n:::\n\n` : ''
+    if (!body) return ''
+    return explicitAligns.includes(align) ? `\n\n::: ${align}\n${body}\n:::\n\n` : `\n\n${body}\n\n`
+  }
+})
+
+turndown.addRule('blockquote', {
+  filter: 'blockquote',
+  replacement: (content, node) => {
+    const align = getNodeAlignment(node)
+    const body = markBlockquote(content)
+    return explicitAligns.includes(align) ? `\n\n::: ${align}\n${body}\n:::\n\n` : `\n\n${body}\n\n`
   }
 })
 
@@ -181,7 +270,10 @@ function renderAlignedMarkdown(text) {
 
   function flushBuffer() {
     if (buffer.length === 0) return
-    htmlParts.push(markdown.render(buffer.join('\n')))
+    const html = markdown.render(buffer.join('\n')).trim()
+    if (html) {
+      htmlParts.push(`${applyAlignmentToBlocks(html, alignClassMap.justify)}\n`)
+    }
     buffer = []
   }
 
@@ -286,6 +378,8 @@ function initEditor() {
       extensions: [
         basicSetup,
         markdownLanguage({ codeLanguages }),
+        syntaxHighlighting(editorHighlightStyle, { fallback: true }),
+        editorTheme,
         placeholder('开始写 Markdown...'),
         EditorView.lineWrapping,
         EditorView.updateListener.of((update) => {

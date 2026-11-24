@@ -1,58 +1,21 @@
 <svg width="80" height="80" viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
   <defs>
-    <linearGradient id="lineGrad" x1="10" y1="5" x2="70" y2="63" gradientUnits="userSpaceOnUse">
+    <linearGradient id="bookGrad" x1="16" y1="12" x2="64" y2="68" gradientUnits="userSpaceOnUse">
       <stop stop-color="#6bc9b2"/>
       <stop offset="1" stop-color="#a8e6cf"/>
     </linearGradient>
-
-    <mask id="swordMask">
-      <rect width="80" height="80" fill="white"/>
-      <!-- 遮罩 -->
-      <g fill="black" stroke="black" stroke-width="3" stroke-linejoin="miter" stroke-miterlimit="10" stroke-linecap="square">
-        <!-- 剑刃遮罩 -->
-        <path d="M 40 6 L 34 56 L 40 60 L 46 56 Z" />
-        <!-- 剑格遮罩 -->
-        <path d="M 30 58 L 40 60 L 50 58 L 40 64 Z" stroke-width="2"/>
-        <!-- 剑柄遮罩 -->
-        <line x1="40" y1="60" x2="40" y2="76" stroke-width="4" />
-        <!-- 柄头遮罩 -->
-        <path d="M 40 74 L 42 76 L 40 78 L 38 76 Z" />
-      </g>
-    </mask>
   </defs>
 
-  <!-- 展开的书本 (使用贝塞尔曲线创造出如飞翼般锐利、动感的张力) -->
-  <g mask="url(#swordMask)" stroke="url(#lineGrad)" fill="none" stroke-linejoin="miter" stroke-miterlimit="10" stroke-linecap="round">
-    <!-- 外层书页 (最宽，起主导框架作用) -->
-    <path d="M 40 24 Q 25 28 8 16 L 16 60 Q 25 66 40 70" stroke-width="1.5" />
-    <path d="M 40 24 Q 55 28 72 16 L 64 60 Q 55 66 40 70" stroke-width="1.5" />
-
-    <!-- 中层书页 -->
-    <path d="M 40 28 Q 27 32 14 22 L 20 57 Q 28 63 40 66" stroke-width="1.25" />
-    <path d="M 40 28 Q 53 32 66 22 L 60 57 Q 52 63 40 66" stroke-width="1.25" />
-
-    <!-- 内层书页 -->
-    <path d="M 40 32 Q 29 36 20 28 L 24 54 Q 31 60 40 62" stroke-width="1" />
-    <path d="M 40 32 Q 51 36 60 28 L 56 54 Q 49 60 40 62" stroke-width="1" />
-  </g>
-
-  <!-- 悬浮的四角星芒 -->
-  <g fill="url(#lineGrad)">
-    <path d="M 16 8 L 17.5 11.5 L 21 13 L 17.5 14.5 L 16 18 L 14.5 14.5 L 11 13 L 14.5 11.5 Z" />
-    <path d="M 64 8 L 65.5 11.5 L 69 13 L 65.5 14.5 L 64 18 L 62.5 14.5 L 59 13 L 62.5 11.5 Z" />
-  </g>
-
-  <!-- 剑身主体 -->
-  <g stroke="url(#lineGrad)" stroke-linejoin="miter" stroke-miterlimit="12">
-    <!-- 剑刃 -->
-    <path d="M 40 6 L 35 56 L 40 60 L 45 56 Z" fill="none" stroke-width="1" />
-    <!-- 剑脊 -->
-    <line x1="40" y1="6" x2="40" y2="60" stroke-width="0.5" />
-    <!-- 剑格 -->
-    <path d="M 30 58 L 40 60 L 50 58 L 40 62 Z" fill="url(#lineGrad)" stroke-width="0.5" />
-    <!-- 剑柄 -->
-    <line x1="40" y1="62" x2="40" y2="76" stroke-width="2" stroke-linecap="round"/>
-    <!-- 柄头 -->
-    <path d="M 40 74 L 42 76 L 40 78 L 38 76 Z" fill="url(#lineGrad)" stroke-width="1.5" />
+  <g stroke="url(#bookGrad)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 40 22 C 32 17 24 16 15 18 L 15 60 C 24 58 32 60 40 66 Z" stroke-width="2"/>
+    <path d="M 40 22 C 48 17 56 16 65 18 L 65 60 C 56 58 48 60 40 66 Z" stroke-width="2"/>
+    <path d="M 40 22 L 40 66" stroke-width="1.4"/>
+    <path d="M 22 28 C 27 27 32 28 36 31" stroke-width="1.2" opacity="0.75"/>
+    <path d="M 22 36 C 27 35 32 36 36 39" stroke-width="1.2" opacity="0.65"/>
+    <path d="M 22 44 C 27 43 32 44 36 47" stroke-width="1.2" opacity="0.55"/>
+    <path d="M 58 28 C 53 27 48 28 44 31" stroke-width="1.2" opacity="0.75"/>
+    <path d="M 58 36 C 53 35 48 36 44 39" stroke-width="1.2" opacity="0.65"/>
+    <path d="M 58 44 C 53 43 48 44 44 47" stroke-width="1.2" opacity="0.55"/>
+    <path d="M 14 60 C 24 62 32 64 40 70 C 48 64 56 62 66 60" stroke-width="1.4" opacity="0.8"/>
   </g>
 </svg>

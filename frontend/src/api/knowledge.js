@@ -3,6 +3,8 @@ import { del, get, post, put } from './http'
 export const knowledgeApi = {
   getSiteTitle: () => get('/api/siteTitle'),
   updateSiteTitle: (title) => put('/api/siteTitle', { title }),
+  getSiteAppearance: () => get('/api/siteAppearance'),
+  updateSiteAppearance: (payload) => put('/api/siteAppearance', payload),
   getIntro: () => get('/api/intro'),
   updateIntro: (content) => put('/api/intro', { content }),
 

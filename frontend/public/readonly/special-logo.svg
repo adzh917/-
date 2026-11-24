@@ -1,0 +1,40 @@
+<svg width="80" height="80" viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="lineGrad" x1="10" y1="5" x2="70" y2="63" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#6bc9b2"/>
+      <stop offset="1" stop-color="#a8e6cf"/>
+    </linearGradient>
+
+    <mask id="swordMask">
+      <rect width="80" height="80" fill="white"/>
+      <g fill="black" stroke="black" stroke-width="3" stroke-linejoin="miter" stroke-miterlimit="10" stroke-linecap="square">
+        <path d="M 40 6 L 34 56 L 40 60 L 46 56 Z" />
+        <path d="M 30 58 L 40 60 L 50 58 L 40 64 Z" stroke-width="2"/>
+        <line x1="40" y1="60" x2="40" y2="76" stroke-width="4" />
+        <path d="M 40 74 L 42 76 L 40 78 L 38 76 Z" />
+      </g>
+    </mask>
+  </defs>
+
+  <g mask="url(#swordMask)" stroke="url(#lineGrad)" fill="none" stroke-linejoin="miter" stroke-miterlimit="10" stroke-linecap="round">
+    <path d="M 40 24 Q 25 28 8 16 L 16 60 Q 25 66 40 70" stroke-width="1.5" />
+    <path d="M 40 24 Q 55 28 72 16 L 64 60 Q 55 66 40 70" stroke-width="1.5" />
+    <path d="M 40 28 Q 27 32 14 22 L 20 57 Q 28 63 40 66" stroke-width="1.25" />
+    <path d="M 40 28 Q 53 32 66 22 L 60 57 Q 52 63 40 66" stroke-width="1.25" />
+    <path d="M 40 32 Q 29 36 20 28 L 24 54 Q 31 60 40 62" stroke-width="1" />
+    <path d="M 40 32 Q 51 36 60 28 L 56 54 Q 49 60 40 62" stroke-width="1" />
+  </g>
+
+  <g fill="url(#lineGrad)">
+    <path d="M 16 8 L 17.5 11.5 L 21 13 L 17.5 14.5 L 16 18 L 14.5 14.5 L 11 13 L 14.5 11.5 Z" />
+    <path d="M 64 8 L 65.5 11.5 L 69 13 L 65.5 14.5 L 64 18 L 62.5 14.5 L 59 13 L 62.5 11.5 Z" />
+  </g>
+
+  <g stroke="url(#lineGrad)" stroke-linejoin="miter" stroke-miterlimit="12">
+    <path d="M 40 6 L 35 56 L 40 60 L 45 56 Z" fill="none" stroke-width="1" />
+    <line x1="40" y1="6" x2="40" y2="60" stroke-width="0.5" />
+    <path d="M 30 58 L 40 60 L 50 58 L 40 62 Z" fill="url(#lineGrad)" stroke-width="0.5" />
+    <line x1="40" y1="62" x2="40" y2="76" stroke-width="2" stroke-linecap="round"/>
+    <path d="M 40 74 L 42 76 L 40 78 L 38 76 Z" fill="url(#lineGrad)" stroke-width="1.5" />
+  </g>
+</svg>

@@ -7,6 +7,10 @@
         <input v-model="dropCap" type="checkbox">
         <span>首字下沉</span>
       </label>
+      <label class="page-option">
+        <input v-model="paragraphIndent" type="checkbox">
+        <span>段首缩进</span>
+      </label>
       <button class="btn btn-sm" type="button" title="重命名此页面" @click="renameCurrentPage">✎ 重命名</button>
       <button class="btn btn-sm" type="button" @click="enterEditMode">✎ 编辑</button>
     </div>
@@ -51,9 +55,10 @@ const ui = useUiStore()
 const contentHtml = ref('<p>加载中...</p>')
 const pageTitle = ref('页面')
 const dropCap = ref(true)
+const paragraphIndent = ref(true)
 const editing = ref(false)
 const loadingPage = ref(false)
-const revertingDropCap = ref(false)
+const revertingTypography = ref(false)
 const conflicts = ref([])
 const numberPanelRef = ref(null)
 const resolvedGroupId = ref('')
@@ -75,6 +80,7 @@ async function loadData() {
     const contentData = await knowledgeApi.getPageContent(pageId.value)
     contentHtml.value = contentData.content || '<p>暂无内容</p>'
     dropCap.value = contentData.dropCap !== false
+    paragraphIndent.value = contentData.paragraphIndent !== false
 
     resolvedGroupId.value = groupId.value || ''
     resolvedTabId.value = tabId.value || ''
@@ -109,7 +115,7 @@ function cancelEdit() {
 
 async function saveContent(content) {
   try {
-    await knowledgeApi.updatePageContent(pageId.value, content, { dropCap: dropCap.value })
+    await knowledgeApi.updatePageContent(pageId.value, content, typographyOptions())
     contentHtml.value = content
     editing.value = false
     ui.toast('内容已保存')
@@ -120,16 +126,27 @@ async function saveContent(content) {
   }
 }
 
-watch(dropCap, async (enabled, previous) => {
-  if (previous === undefined || editing.value || loadingPage.value || revertingDropCap.value) return
+function typographyOptions() {
+  return {
+    dropCap: dropCap.value,
+    paragraphIndent: paragraphIndent.value
+  }
+}
+
+watch([dropCap, paragraphIndent], async ([enabledDropCap, enabledIndent], [previousDropCap, previousIndent]) => {
+  if (previousDropCap === undefined || editing.value || loadingPage.value || revertingTypography.value) return
   try {
-    await knowledgeApi.updatePageContent(pageId.value, contentHtml.value, { dropCap: enabled })
-    ui.toast(enabled ? '只读端已开启首字下沉' : '只读端已关闭首字下沉')
+    await knowledgeApi.updatePageContent(pageId.value, contentHtml.value, typographyOptions())
+    const messages = []
+    if (enabledDropCap !== previousDropCap) messages.push(enabledDropCap ? '首字下沉已开启' : '首字下沉已关闭')
+    if (enabledIndent !== previousIndent) messages.push(enabledIndent ? '段首缩进已开启' : '段首缩进已关闭')
+    ui.toast(`只读端${messages.join('，')}`)
   } catch (error) {
-    revertingDropCap.value = true
-    dropCap.value = previous
+    revertingTypography.value = true
+    dropCap.value = previousDropCap
+    paragraphIndent.value = previousIndent
     await Promise.resolve()
-    revertingDropCap.value = false
+    revertingTypography.value = false
     ui.toast(`保存失败：${error.message}`)
   }
 })

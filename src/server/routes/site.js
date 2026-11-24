@@ -24,4 +24,19 @@ router.put('/intro', (req, res) => {
   res.json({ success: true });
 });
 
+router.get('/siteAppearance', (req, res) => {
+  const appearance = readJSON('siteAppearance.json') || {};
+  res.json({
+    useSpecialLogo: appearance.useSpecialLogo === true
+  });
+});
+
+router.put('/siteAppearance', (req, res) => {
+  const appearance = {
+    useSpecialLogo: req.body.useSpecialLogo === true
+  };
+  writeJSON('siteAppearance.json', appearance);
+  res.json({ success: true, ...appearance });
+});
+
 module.exports = router;
