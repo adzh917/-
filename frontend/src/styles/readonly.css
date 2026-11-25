@@ -290,9 +290,20 @@ header .subtitle {
   line-height: 1.9;
   color: var(--text);
 }
+.page-content > :first-child {
+  margin-top: 0;
+}
+.page-content > :last-child {
+  margin-bottom: 0;
+}
 
 /* Quill 编辑器输出兼容 */
-.page-content h1, .page-content h2, .page-content h3 {
+.page-content h1,
+.page-content h2,
+.page-content h3,
+.page-content h4,
+.page-content h5,
+.page-content h6 {
   font-family: var(--font-mono);
   color: var(--accent);
   margin: 1.8em 0 0.6em;
@@ -301,7 +312,68 @@ header .subtitle {
 .page-content h1 { font-size: 2rem; }
 .page-content h2 { font-size: 1.6rem; }
 .page-content h3 { font-size: 1.3rem; }
+.page-content h4 { font-size: 1.12rem; }
+.page-content h5,
+.page-content h6 {
+  font-size: 1rem;
+  color: var(--text-secondary);
+}
 .page-content p { margin: 0.9em 0; }
+.page-content ul,
+.page-content ol {
+  margin: 0.85em 0 1.05em;
+  padding-left: 2.2em;
+}
+.page-content ul ul,
+.page-content ol ol,
+.page-content ul ol,
+.page-content ol ul {
+  margin: 0.45em 0 0.55em;
+  padding-left: 2.35em;
+}
+.page-content li {
+  margin: 0.42em 0;
+  padding-left: 0.2em;
+}
+.page-content li > p {
+  margin: 0.3em 0;
+}
+.page-content li::marker {
+  color: var(--text-secondary);
+}
+.page-content ul { list-style-type: disc; }
+.page-content ul ul { list-style-type: circle; }
+.page-content ul ul ul { list-style-type: square; }
+.page-content ol { list-style-type: decimal; }
+.page-content ol ol { list-style-type: lower-alpha; }
+.page-content ol ol ol { list-style-type: lower-roman; }
+.page-content strong {
+  color: #f2f5f7;
+  font-weight: 700;
+}
+.page-content em {
+  color: var(--text-secondary);
+}
+.page-content s,
+.page-content del {
+  color: var(--text-muted);
+  text-decoration-color: rgba(212,214,217,0.55);
+}
+.page-content .kb-redacted {
+  display: inline;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  padding: 0.04em 0.28em;
+  border-radius: 3px;
+  background: #000;
+  color: #000;
+  text-shadow: none;
+  transition: color 0.18s ease, text-shadow 0.18s ease;
+}
+.page-content .kb-redacted:hover {
+  color: #fff;
+  text-shadow: 0 0 6px rgba(255,255,255,0.55);
+}
 .page-content blockquote {
   border-left: 3px solid var(--accent);
   padding-left: 1.5rem;
@@ -309,7 +381,28 @@ header .subtitle {
   font-style: italic;
   margin: 1.2em 0;
 }
+.page-content blockquote > :first-child {
+  margin-top: 0;
+}
+.page-content blockquote > :last-child {
+  margin-bottom: 0;
+}
+.page-content blockquote ul,
+.page-content blockquote ol {
+  margin-top: 0.55em;
+  margin-bottom: 0.55em;
+}
 .page-content img { max-width: 100%; height: auto; border-radius: var(--radius); }
+.page-content figure {
+  margin: 1.4em 0;
+}
+.page-content figcaption {
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: 0.86rem;
+  text-align: center;
+  margin-top: 0.55em;
+}
 .page-content a {
   color: var(--accent);
   border-bottom: 1px solid rgba(107,201,178,0.35);
@@ -335,8 +428,13 @@ header .subtitle {
   font-size: 0.92rem;
   line-height: 1.65;
   white-space: pre;
+  text-align: left;
 }
 .page-content pre.ql-align-justify {
+  text-align: left;
+}
+.page-content pre.ql-align-center,
+.page-content pre.ql-align-right {
   text-align: left;
 }
 .page-content pre code {
@@ -356,12 +454,28 @@ header .subtitle {
   font-family: var(--font-mono);
   font-size: 0.9em;
 }
+.page-content kbd {
+  display: inline-block;
+  padding: 0.08em 0.45em;
+  border: 1px solid var(--border);
+  border-bottom-color: rgba(107,201,178,0.45);
+  border-radius: 4px;
+  background: var(--surface-light);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  line-height: 1.5;
+  box-shadow: inset 0 -1px 0 rgba(255,255,255,0.04);
+}
 .page-content table {
   width: 100%;
   border-collapse: collapse;
   margin: 1.2em 0;
   font-family: var(--font-sans);
   font-size: 0.95rem;
+  display: block;
+  overflow-x: auto;
+  max-width: 100%;
 }
 .page-content th,
 .page-content td {

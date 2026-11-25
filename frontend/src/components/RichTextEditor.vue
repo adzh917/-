@@ -6,17 +6,23 @@
         <button class="btn btn-sm" type="button" @click="$emit('cancel')">取消</button>
       </div>
       <div class="markdown-toolbar">
-        <button class="btn btn-sm" type="button" @click="wrapSelection('**', '**')">加粗</button>
-        <button class="btn btn-sm" type="button" @click="wrapSelection('*', '*')">斜体</button>
-        <button class="btn btn-sm" type="button" @click="prefixSelection('## ')">标题</button>
-        <button class="btn btn-sm" type="button" @click="prefixSelection('> ')">引用</button>
-        <button class="btn btn-sm" type="button" @click="prefixSelection('- ')">列表</button>
-        <button class="btn btn-sm" type="button" @click="alignSelection('left')">左对齐</button>
-        <button class="btn btn-sm" type="button" @click="alignSelection('center')">居中</button>
-        <button class="btn btn-sm" type="button" @click="alignSelection('right')">右对齐</button>
-        <button class="btn btn-sm" type="button" @click="insertCodeBlock">代码块</button>
-        <button class="btn btn-sm" type="button" @click="linkDialogOpen = true">内部链接</button>
-        <button class="btn btn-sm" type="button" @click="imageHandler">上传图片</button>
+        <button class="btn btn-sm" type="button" @mousedown.prevent @click="wrapSelection('**', '**')">加粗</button>
+        <button class="btn btn-sm" type="button" @mousedown.prevent @click="wrapSelection('*', '*')">斜体</button>
+        <button class="btn btn-sm" type="button" @mousedown.prevent @click="wrapSelection('~~', '~~')">删除线</button>
+        <button class="btn btn-sm" type="button" @mousedown.prevent @click="wrapSelection('`', '`')">行内代码</button>
+        <button class="btn btn-sm" type="button" @mousedown.prevent @click="prefixSelection('## ')">标题</button>
+        <button class="btn btn-sm" type="button" @mousedown.prevent @click="prefixSelection('> ')">引用</button>
+        <button class="btn btn-sm" type="button" @mousedown.prevent @click="prefixSelection('- ')">列表</button>
+        <button class="btn btn-sm" type="button" @mousedown.prevent @click="prefixSelection('1. ')">编号列表</button>
+        <button class="btn btn-sm" type="button" @mousedown.prevent @click="insertHorizontalRule">分割线</button>
+        <button class="btn btn-sm" type="button" @mousedown.prevent @click="insertTable">表格</button>
+        <button class="btn btn-sm" type="button" @mousedown.prevent @click="wrapSelection('[[', ']]')">遮挡</button>
+        <button class="btn btn-sm" type="button" @mousedown.prevent @click="alignSelection('left')">左对齐</button>
+        <button class="btn btn-sm" type="button" @mousedown.prevent @click="alignSelection('center')">居中</button>
+        <button class="btn btn-sm" type="button" @mousedown.prevent @click="alignSelection('right')">右对齐</button>
+        <button class="btn btn-sm" type="button" @mousedown.prevent @click="insertCodeBlock">代码块</button>
+        <button class="btn btn-sm" type="button" @mousedown.prevent @click="linkDialogOpen = true">内部链接</button>
+        <button class="btn btn-sm" type="button" @mousedown.prevent @click="imageHandler">上传图片</button>
       </div>
     </div>
 
@@ -78,6 +84,7 @@ const alignClassMap = {
 const explicitAligns = ['left', 'center', 'right']
 const alignStartPattern = /^:::\s*(left|center|right)\s*$/
 const alignEndPattern = /^:::\s*$/
+const redactionTokenPattern = /\[\[([\s\S]+?)\]\]/g
 
 const turndown = new TurndownService({
   headingStyle: 'atx',
@@ -141,6 +148,11 @@ turndown.addRule('quillCodeBlock', {
   replacement: (content) => `\n\n\`\`\`\n${content.trim()}\n\`\`\`\n\n`
 })
 
+turndown.addRule('redactedText', {
+  filter: (node) => node.nodeType === 1 && node.classList?.contains('kb-redacted'),
+  replacement: (content) => `[[${content.trim()}]]`
+})
+
 function htmlToMarkdown(html) {
   if (!html) return ''
   return turndown.turndown(html).trim()
@@ -148,6 +160,13 @@ function htmlToMarkdown(html) {
 
 function markdownToHtml(text) {
   return renderAlignedMarkdown(text || '').trim()
+}
+
+function escapeHtml(value) {
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
 }
 
 function escapeAttribute(value) {
@@ -170,7 +189,7 @@ function renderAlignedMarkdown(text) {
 
   function flushBuffer() {
     if (buffer.length === 0) return
-    const html = markdown.render(buffer.join('\n')).trim()
+    const html = renderMarkdownFragment(buffer.join('\n')).trim()
     if (html) {
       htmlParts.push(`${applyAlignmentToBlocks(html, alignClassMap.justify)}\n`)
     }
@@ -193,7 +212,7 @@ function renderAlignedMarkdown(text) {
       index += 1
     }
 
-    const innerHtml = markdown.render(innerLines.join('\n')).trim()
+    const innerHtml = renderMarkdownFragment(innerLines.join('\n')).trim()
     if (innerHtml) {
       htmlParts.push(`${applyAlignmentToBlocks(innerHtml, escapeAttribute(alignClassMap[align]))}\n`)
     }
@@ -201,6 +220,23 @@ function renderAlignedMarkdown(text) {
 
   flushBuffer()
   return htmlParts.join('\n')
+}
+
+function renderMarkdownFragment(text) {
+  const redactions = []
+  const prepared = text.replace(redactionTokenPattern, (_match, content) => {
+    const index = redactions.length
+    redactions.push(content)
+    return `KB_REDACTED_${index}_TOKEN`
+  })
+  let html = markdown.render(prepared)
+  redactions.forEach((content, index) => {
+    html = html.replaceAll(
+      `KB_REDACTED_${index}_TOKEN`,
+      `<span class="kb-redacted">${escapeHtml(content)}</span>`
+    )
+  })
+  return html
 }
 
 function getSelectedText() {
@@ -219,12 +255,28 @@ function replaceSelection(insertText, selectStartOffset = insertText.length, sel
 
   const start = input.selectionStart
   const end = input.selectionEnd
+  const scrollX = window.scrollX
+  const scrollY = window.scrollY
   markdownText.value = `${markdownText.value.slice(0, start)}${insertText}${markdownText.value.slice(end)}`
   nextTick(() => {
-    input.focus()
+    focusEditorWithoutScroll()
     input.setSelectionRange(start + selectStartOffset, start + selectEndOffset)
     growEditorToContent()
+    window.scrollTo(scrollX, scrollY)
   })
+}
+
+function focusEditorWithoutScroll() {
+  const input = editorInput.value
+  if (!input) return
+  try {
+    input.focus({ preventScroll: true })
+  } catch {
+    const scrollX = window.scrollX
+    const scrollY = window.scrollY
+    input.focus()
+    window.scrollTo(scrollX, scrollY)
+  }
 }
 
 function resizeEditorToContent() {
@@ -269,6 +321,15 @@ function insertCodeBlock() {
   const selected = getSelectedText()
   const fallback = '代码'
   replaceSelection(`\n\n\`\`\`\n${selected || fallback}\n\`\`\`\n\n`, 5, 5 + (selected || fallback).length)
+}
+
+function insertHorizontalRule() {
+  replaceSelection('\n\n---\n\n')
+}
+
+function insertTable() {
+  const table = '\n\n| 列 1 | 列 2 |\n| --- | --- |\n| 内容 | 内容 |\n\n'
+  replaceSelection(table, 32, 34)
 }
 
 function alignSelection(align) {

@@ -4,7 +4,7 @@
       <RouterView name="headerActions" />
     </template>
   </AppHeader>
-  <main class="main-content" :class="{ wide: route.name === 'admin-section', 'wide-text': route.name === 'admin-content' }">
+  <main class="main-content" :class="{ wide: route.name === 'admin-section', 'wide-text': route.name === 'admin-content' || route.name === 'admin-intro' }">
     <RouterView />
   </main>
   <AppDialog />

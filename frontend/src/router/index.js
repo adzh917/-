@@ -4,6 +4,7 @@ const AdminLayout = () => import('../views/admin/AdminLayout.vue')
 const AdminHomeView = () => import('../views/admin/AdminHomeView.vue')
 const AdminSectionView = () => import('../views/admin/AdminSectionView.vue')
 const AdminContentView = () => import('../views/admin/AdminContentView.vue')
+const AdminIntroContentView = () => import('../views/admin/AdminIntroContentView.vue')
 const AdminHomeActions = () => import('../views/admin/AdminHomeActions.vue')
 const AdminSectionActions = () => import('../views/admin/AdminSectionActions.vue')
 const ReadonlyLayout = () => import('../views/readonly/ReadonlyLayout.vue')
@@ -11,6 +12,7 @@ const ReadonlyLoginView = () => import('../views/readonly/ReadonlyLoginView.vue'
 const ReadonlyHomeView = () => import('../views/readonly/ReadonlyHomeView.vue')
 const ReadonlySectionView = () => import('../views/readonly/ReadonlySectionView.vue')
 const ReadonlyContentView = () => import('../views/readonly/ReadonlyContentView.vue')
+const ReadonlyIntroContentView = () => import('../views/readonly/ReadonlyIntroContentView.vue')
 const VueBareView = () => import('../views/diagnostics/VueBareView.vue')
 const VueAdminCssView = () => import('../views/diagnostics/VueAdminCssView.vue')
 const VueReadonlyCssView = () => import('../views/diagnostics/VueReadonlyCssView.vue')
@@ -129,6 +131,7 @@ const router = createRouter({
             headerActions: AdminSectionActions
           }
         },
+        { path: 'intro', name: 'admin-intro', component: AdminIntroContentView },
         { path: 'content/:pageId', name: 'admin-content', component: AdminContentView }
       ]
     },
@@ -162,6 +165,7 @@ const router = createRouter({
       component: ReadonlyLayout,
       children: [
         { path: '', name: 'readonly-home', component: ReadonlyHomeView },
+        { path: 'intro', name: 'readonly-intro', component: ReadonlyIntroContentView },
         { path: 'section/:tabId', name: 'readonly-section', component: ReadonlySectionView },
         { path: 'content/:pageId', name: 'readonly-content', component: ReadonlyContentView }
       ]
@@ -172,10 +176,12 @@ const router = createRouter({
 router.afterEach((to) => {
   const titleMap = {
     'admin-home': '知识库',
+    'admin-intro': '知识库',
     'admin-section': '知识库',
     'admin-content': '知识库',
     'readonly-login': 'LIBRARY TERMINAL',
     'readonly-home': '知识库 · 终端',
+    'readonly-intro': '知识库 · 终端',
     'readonly-section': '知识库 · 终端',
     'readonly-content': '知识库 · 终端',
     'diagnostic-vue-bare': 'Vue Bare Diagnostic',

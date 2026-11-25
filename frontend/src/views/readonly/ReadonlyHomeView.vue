@@ -2,7 +2,7 @@
   <ReadonlyLoader :show="loading" />
   <div class="container">
     <header class="readonly-home-header">
-      <RouterLink class="logo-link" :to="{ name: 'readonly-home' }" aria-label="首页">
+      <RouterLink class="logo-link" :to="{ name: 'readonly-intro' }" aria-label="介绍页">
         <img :src="logoSrc" :alt="logoAlt" class="logo-icon" width="100" height="100">
       </RouterLink>
       <div>

@@ -6,16 +6,22 @@
       :contenteditable="introEditing"
       v-html="introHtml"
     ></div>
-    <button
-      v-if="!introEditing"
-      class="btn btn-sm"
-      type="button"
-      style="margin-top: 8px;"
-      @click="editIntro"
-    >
-      ✎ 编辑介绍
-    </button>
-    <div v-else class="intro-actions" style="margin-top: 8px;">
+    <div v-if="!introEditing" class="intro-edit-bar">
+      <button
+        class="btn btn-sm intro-action-btn"
+        type="button"
+        @click="editIntro"
+      >
+        ✎ 编辑首页介绍
+      </button>
+      <RouterLink
+        class="btn btn-sm intro-action-btn intro-page-link"
+        :to="{ name: 'admin-intro' }"
+      >
+        编辑介绍页
+      </RouterLink>
+    </div>
+    <div v-else class="intro-actions intro-edit-bar">
       <button class="btn btn-sm" type="button" @click="cancelIntro">取消</button>
       <button class="btn btn-sm btn-primary" type="button" @click="saveIntro">保存介绍</button>
     </div>

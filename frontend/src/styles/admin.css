@@ -246,6 +246,26 @@ a:hover {
     justify-content: flex-end;
     gap: 8px;
     margin-top: 12px;
+    flex-wrap: wrap;
+}
+
+.intro-action-btn {
+    background: transparent;
+    border-color: transparent;
+    color: var(--text-secondary);
+    box-shadow: none;
+}
+
+.intro-action-btn:hover {
+    background: #f5f4f1;
+    border-color: var(--border);
+    color: var(--accent);
+}
+
+.intro-page-link {
+    border-color: var(--border);
+    background: var(--surface);
+    color: var(--accent);
 }
 
 /* ========== 选项卡卡片网格 ========== */
@@ -559,6 +579,22 @@ a:hover {
     border-radius: 4px;
     font-family: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace;
     font-size: 0.9em;
+}
+
+.page-content .kb-redacted {
+    display: inline;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+    padding: 0.04em 0.28em;
+    border-radius: 3px;
+    background: #000;
+    color: #000;
+    text-shadow: none;
+    transition: color 0.18s ease;
+}
+
+.page-content .kb-redacted:hover {
+    color: #fff;
 }
 
 .page-content table {
