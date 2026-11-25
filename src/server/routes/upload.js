@@ -71,13 +71,12 @@ router.post('/cleanup-images', (req, res) => {
 });
 
 function uploadErrorHandler(err, req, res, next) {
+  if (!err) return next();
+  if (!req.path.startsWith('/api/upload')) return next(err);
   if (err instanceof multer.MulterError) {
     return res.status(400).json({ error: err.message });
   }
-  if (err) {
-    return res.status(500).json({ error: `上传失败：${err.message}` });
-  }
-  next();
+  return res.status(500).json({ error: `上传失败：${err.message}` });
 }
 
 module.exports = {

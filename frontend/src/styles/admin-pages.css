@@ -205,6 +205,12 @@
   white-space: pre-wrap;
 }
 
+.page-content pre.ql-align-justify,
+.page-content pre.ql-align-center,
+.page-content pre.ql-align-right {
+  text-align: left;
+}
+
 .page-content .ql-video {
   max-width: 100%;
 }

@@ -16,14 +16,21 @@ router.post('/pages/:groupId', (req, res) => {
 
   if (!pages[groupId]) pages[groupId] = [];
   if (pages[groupId].find((page) => page.id === id)) {
-    return res.status(400).json({ error: '页面ID已存在' });
+    return res.status(400).json({ error: 'Page ID already exists' });
   }
 
   pages[groupId].push({ id, title });
   writeJSON('pages.json', pages);
 
   const contents = readJSON('pageContents.json') || {};
-  if (!contents[id]) contents[id] = { content: '<p>新页面内容</p>', dropCap: true, paragraphIndent: true };
+  if (!contents[id]) {
+    contents[id] = {
+      content: '<p>New page content</p>',
+      markdown: 'New page content',
+      dropCap: true,
+      paragraphIndent: true
+    };
+  }
   writeJSON('pageContents.json', contents);
 
   res.status(201).json({ success: true });
@@ -34,11 +41,11 @@ router.put('/pages/:groupId/:pageId', (req, res) => {
   const { groupId, pageId } = req.params;
   const { title } = req.body;
 
-  if (!title) return res.status(400).json({ error: '标题不能为空' });
-  if (!pages[groupId]) return res.status(404).json({ error: '组别不存在' });
+  if (!title) return res.status(400).json({ error: 'Title cannot be empty' });
+  if (!pages[groupId]) return res.status(404).json({ error: 'Group does not exist' });
 
   const page = pages[groupId].find((item) => item.id === pageId);
-  if (!page) return res.status(404).json({ error: '页面不存在' });
+  if (!page) return res.status(404).json({ error: 'Page does not exist' });
 
   page.title = title;
   writeJSON('pages.json', pages);
@@ -65,7 +72,7 @@ router.delete('/pages/:groupId/:pageId', (req, res) => {
 
 router.get('/pageContent/:pageId', (req, res) => {
   const contents = readJSON('pageContents.json') || {};
-  const pageContent = contents[req.params.pageId] || { content: '<p>空</p>' };
+  const pageContent = contents[req.params.pageId] || { content: '<p>Empty</p>' };
   res.json({
     ...pageContent,
     dropCap: pageContent.dropCap !== false,
@@ -79,6 +86,7 @@ router.put('/pageContent/:pageId', (req, res) => {
   contents[req.params.pageId] = {
     ...previous,
     content: req.body.content,
+    markdown: typeof req.body.markdown === 'string' ? req.body.markdown : previous.markdown,
     dropCap: req.body.dropCap !== undefined ? req.body.dropCap !== false : previous.dropCap !== false,
     paragraphIndent: req.body.paragraphIndent !== undefined ? req.body.paragraphIndent !== false : previous.paragraphIndent !== false
   };

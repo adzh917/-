@@ -48,9 +48,14 @@ import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { knowledgeApi } from '../api/knowledge'
 import { useUiStore } from '../stores/ui'
 import InternalLinkDialog from './InternalLinkDialog.vue'
+import { createInternalPageHref, normalizeInternalLinks } from '../utils/internalLinks'
 
 const props = defineProps({
   modelValue: {
+    type: String,
+    default: ''
+  },
+  markdownValue: {
     type: String,
     default: ''
   }
@@ -419,21 +424,30 @@ async function imageHandler() {
 function insertInternalLink(page) {
   const selected = getSelectedText()
   const title = selected || page.title
-  const url = `/#/content/${encodeURIComponent(page.pageId)}?tab=${encodeURIComponent(page.tabId)}&group=${encodeURIComponent(page.groupId)}`
-  replaceSelection(`[${title}](${url})`, 1, 1 + title.length)
+  const href = createInternalPageHref(page.pageId)
+  replaceSelection(`[${title}](${href})`, 1, 1 + title.length)
   linkDialogOpen.value = false
 }
 
 function emitSave() {
-  emit('save', markdownToHtml(markdownText.value))
+  emit('save', {
+    html: normalizeInternalLinks(markdownToHtml(markdownText.value)),
+    markdown: markdownText.value
+  })
 }
 
 watch(() => props.modelValue, (value) => {
-  markdownText.value = htmlToMarkdown(value)
+  markdownText.value = props.markdownValue || htmlToMarkdown(value)
   if (!syncingFromEditor) {
     nextTick(() => setEditorValue(markdownText.value))
   }
 }, { immediate: true })
+
+watch(() => props.markdownValue, (value) => {
+  if (!value || syncingFromEditor) return
+  markdownText.value = value
+  nextTick(() => setEditorValue(value))
+})
 
 onMounted(() => {
   initEditor()

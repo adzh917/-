@@ -9,10 +9,27 @@ const { router: uploadRoutes, uploadErrorHandler } = require('./routes/upload');
 const numberRoutes = require('./routes/numbers');
 const { FRONTEND_DIST_DIR, PUBLIC_DIR, UPLOAD_DIR } = require('./paths');
 
+const JSON_BODY_LIMIT = process.env.JSON_BODY_LIMIT || '10mb';
+
+function jsonBodyErrorHandler(err, req, res, next) {
+  if (err?.type === 'entity.too.large') {
+    return res.status(413).json({ error: `请求正文过大，当前限制为 ${JSON_BODY_LIMIT}` });
+  }
+  if (err) return next(err);
+  next();
+}
+
+function apiErrorHandler(err, req, res, next) {
+  if (!err) return next();
+  if (!req.path.startsWith('/api')) return next(err);
+  res.status(err.status || 500).json({ error: err.message || '服务器内部错误' });
+}
+
 function createApp({ serveFrontend = true } = {}) {
   const app = express();
 
-  app.use(express.json());
+  app.use(express.json({ limit: JSON_BODY_LIMIT }));
+  app.use(jsonBodyErrorHandler);
   app.use('/uploads', express.static(UPLOAD_DIR));
   app.use('/api', siteRoutes);
   app.use('/api', navRoutes);
@@ -21,6 +38,7 @@ function createApp({ serveFrontend = true } = {}) {
   app.use('/api', uploadRoutes);
   app.use('/api', numberRoutes);
   app.use(uploadErrorHandler);
+  app.use(apiErrorHandler);
 
   if (serveFrontend && fs.existsSync(FRONTEND_DIST_DIR)) {
     app.get('/readonly', (req, res) => {

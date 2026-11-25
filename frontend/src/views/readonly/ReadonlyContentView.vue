@@ -17,17 +17,20 @@
       class="page-content intro-reveal"
       :class="{ 'has-drop-cap': dropCap, 'has-paragraph-indent': paragraphIndent }"
       v-html="contentHtml"
+      @click="handleContentClick"
     ></div>
   </div>
 </template>
 
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import ReadonlyLoader from '../../components/ReadonlyLoader.vue'
 import { knowledgeApi } from '../../api/knowledge'
+import { navigateInternalPageLink } from '../../utils/internalLinks'
 
 const route = useRoute()
+const router = useRouter()
 const pageId = computed(() => route.params.pageId)
 const tabId = ref(route.query.tab || '')
 const groupId = ref(route.query.group || '')
@@ -42,6 +45,8 @@ const currentTab = computed(() => nav.value.find((tab) => tab.id === tabId.value
 async function loadData() {
   loading.value = true
   try {
+    tabId.value = route.query.tab || ''
+    groupId.value = route.query.group || ''
     const [contentData, navData, allPages] = await Promise.all([
       knowledgeApi.getPageContent(pageId.value),
       knowledgeApi.getNav(),
@@ -70,10 +75,12 @@ async function loadData() {
   }
 }
 
+async function handleContentClick(event) {
+  await navigateInternalPageLink(event, router, 'readonly')
+}
+
 onMounted(loadData)
-watch(pageId, () => {
-  tabId.value = route.query.tab || ''
-  groupId.value = route.query.group || ''
+watch(() => route.fullPath, () => {
   loadData()
 })
 </script>

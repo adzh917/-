@@ -11,13 +11,13 @@
         <input v-model="paragraphIndent" type="checkbox">
         <span>段首缩进</span>
       </label>
-      <button class="btn btn-sm" type="button" title="重命名此页面" @click="renameCurrentPage">✎ 重命名</button>
-      <button class="btn btn-sm" type="button" @click="enterEditMode">✎ 编辑</button>
+      <button class="btn btn-sm" type="button" title="重命名此页面" @click="renameCurrentPage">重命名</button>
+      <button class="btn btn-sm" type="button" @click="enterEditMode">编辑</button>
     </div>
   </div>
 
   <div v-if="conflicts.length > 0" class="conflict-warning">
-    ⚠️ 编号冲突：其他页面也使用了此编号：
+    编号冲突：其他页面也使用了此编号：
     <RouterLink
       v-for="(page, index) in conflicts"
       :key="page.pageId"
@@ -28,10 +28,16 @@
     </RouterLink>
   </div>
 
-  <article v-if="!editing" class="page-content" v-html="contentHtml"></article>
+  <article
+    v-if="!editing"
+    class="page-content"
+    v-html="contentHtml"
+    @click="handleContentClick"
+  ></article>
   <RichTextEditor
     v-else
     :model-value="contentHtml"
+    :markdown-value="contentMarkdown"
     @save="saveContent"
     @cancel="cancelEdit"
   />
@@ -40,7 +46,7 @@
 
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import Breadcrumb from '../../components/Breadcrumb.vue'
 import NumberConflictPanel from '../../components/NumberConflictPanel.vue'
 import RichTextEditor from '../../components/RichTextEditor.vue'
@@ -48,11 +54,14 @@ import { knowledgeApi } from '../../api/knowledge'
 import { useKnowledgeStore } from '../../stores/knowledge'
 import { useUiStore } from '../../stores/ui'
 import { extractNumberFromContent } from '../../utils/id'
+import { navigateInternalPageLink } from '../../utils/internalLinks'
 
 const route = useRoute()
+const router = useRouter()
 const store = useKnowledgeStore()
 const ui = useUiStore()
 const contentHtml = ref('<p>加载中...</p>')
+const contentMarkdown = ref('')
 const pageTitle = ref('页面')
 const dropCap = ref(true)
 const paragraphIndent = ref(true)
@@ -79,6 +88,7 @@ async function loadData() {
     await store.refreshNav()
     const contentData = await knowledgeApi.getPageContent(pageId.value)
     contentHtml.value = contentData.content || '<p>暂无内容</p>'
+    contentMarkdown.value = contentData.markdown || ''
     dropCap.value = contentData.dropCap !== false
     paragraphIndent.value = contentData.paragraphIndent !== false
 
@@ -113,10 +123,13 @@ function cancelEdit() {
   editing.value = false
 }
 
-async function saveContent(content) {
+async function saveContent(payload) {
+  const html = typeof payload === 'string' ? payload : payload.html
+  const markdown = typeof payload === 'string' ? contentMarkdown.value : payload.markdown
   try {
-    await knowledgeApi.updatePageContent(pageId.value, content, typographyOptions())
-    contentHtml.value = content
+    await knowledgeApi.updatePageContent(pageId.value, html, { ...typographyOptions(), markdown })
+    contentHtml.value = html
+    contentMarkdown.value = markdown
     editing.value = false
     ui.toast('内容已保存')
     await updateConflictWarning()
@@ -136,11 +149,11 @@ function typographyOptions() {
 watch([dropCap, paragraphIndent], async ([enabledDropCap, enabledIndent], [previousDropCap, previousIndent]) => {
   if (previousDropCap === undefined || editing.value || loadingPage.value || revertingTypography.value) return
   try {
-    await knowledgeApi.updatePageContent(pageId.value, contentHtml.value, typographyOptions())
+    await knowledgeApi.updatePageContent(pageId.value, contentHtml.value, { ...typographyOptions(), markdown: contentMarkdown.value })
     const messages = []
     if (enabledDropCap !== previousDropCap) messages.push(enabledDropCap ? '首字下沉已开启' : '首字下沉已关闭')
     if (enabledIndent !== previousIndent) messages.push(enabledIndent ? '段首缩进已开启' : '段首缩进已关闭')
-    ui.toast(`只读端${messages.join('，')}`)
+    ui.toast(`只读端：${messages.join('；')}`)
   } catch (error) {
     revertingTypography.value = true
     dropCap.value = previousDropCap
@@ -178,6 +191,10 @@ async function updateConflictWarning() {
   conflicts.value = pages && pages.length > 1
     ? pages.filter((page) => page.pageId !== pageId.value)
     : []
+}
+
+async function handleContentClick(event) {
+  await navigateInternalPageLink(event, router, 'admin')
 }
 
 onMounted(loadData)
