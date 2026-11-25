@@ -1,6 +1,6 @@
 # 知识库前端
 
-这是知识库系统的前端工程，基于 Vue 3、Vite、Pinia、Vue Router 和 Quill。日常使用建议从项目根目录执行 `npm start`，由根目录脚本完成前端构建并启动本地服务。
+这是知识库系统的前端工程，基于 Vue 3、Vite、Pinia 和 Vue Router。内容编辑器使用 Markdown textarea 输入层，保存时将 Markdown 转换为 HTML 交给后端存储。日常使用建议从项目根目录执行 `npm start`，由根目录脚本完成前端构建并启动本地服务。
 
 ## 开发启动
 
