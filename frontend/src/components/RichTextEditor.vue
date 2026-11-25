@@ -20,7 +20,14 @@
       </div>
     </div>
 
-    <div ref="editorHost" class="markdown-editor"></div>
+    <textarea
+      ref="editorInput"
+      v-model="markdownText"
+      class="markdown-editor markdown-editor-textarea"
+      placeholder="开始写 Markdown..."
+      spellcheck="false"
+      @input="growEditorToContent"
+    ></textarea>
   </div>
 
   <InternalLinkDialog
@@ -31,24 +38,13 @@
 </template>
 
 <script setup>
-import { css } from '@codemirror/lang-css'
-import { html } from '@codemirror/lang-html'
-import { javascript } from '@codemirror/lang-javascript'
-import { json } from '@codemirror/lang-json'
-import { markdown as markdownLanguage } from '@codemirror/lang-markdown'
-import { python } from '@codemirror/lang-python'
-import { HighlightStyle, LanguageDescription, syntaxHighlighting } from '@codemirror/language'
-import { EditorState } from '@codemirror/state'
-import { EditorView, placeholder } from '@codemirror/view'
-import { tags } from '@lezer/highlight'
-import { basicSetup } from 'codemirror'
 import MarkdownIt from 'markdown-it'
 import TurndownService from 'turndown'
-import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { nextTick, onMounted, ref, watch } from 'vue'
 import { knowledgeApi } from '../api/knowledge'
 import { useUiStore } from '../stores/ui'
-import InternalLinkDialog from './InternalLinkDialog.vue'
 import { createInternalPageHref, normalizeInternalLinks } from '../utils/internalLinks'
+import InternalLinkDialog from './InternalLinkDialog.vue'
 
 const props = defineProps({
   modelValue: {
@@ -63,11 +59,9 @@ const props = defineProps({
 
 const emit = defineEmits(['save', 'cancel'])
 const ui = useUiStore()
-const editorHost = ref(null)
+const editorInput = ref(null)
 const linkDialogOpen = ref(false)
 const markdownText = ref('')
-let editorView = null
-let syncingFromEditor = false
 
 const markdown = new MarkdownIt({
   html: false,
@@ -84,105 +78,6 @@ const alignClassMap = {
 const explicitAligns = ['left', 'center', 'right']
 const alignStartPattern = /^:::\s*(left|center|right)\s*$/
 const alignEndPattern = /^:::\s*$/
-const codeLanguages = [
-  LanguageDescription.of({
-    name: 'JavaScript',
-    alias: ['js', 'jsx', 'javascript'],
-    support: javascript({ jsx: true })
-  }),
-  LanguageDescription.of({
-    name: 'TypeScript',
-    alias: ['ts', 'tsx', 'typescript'],
-    support: javascript({ jsx: true, typescript: true })
-  }),
-  LanguageDescription.of({
-    name: 'HTML',
-    alias: ['html', 'vue'],
-    support: html()
-  }),
-  LanguageDescription.of({
-    name: 'CSS',
-    alias: ['css', 'scss', 'less'],
-    support: css()
-  }),
-  LanguageDescription.of({
-    name: 'JSON',
-    alias: ['json'],
-    support: json()
-  }),
-  LanguageDescription.of({
-    name: 'Python',
-    alias: ['py', 'python'],
-    support: python()
-  })
-]
-const editorHighlightStyle = HighlightStyle.define([
-  { tag: tags.heading, color: '#1f2937', fontWeight: '700' },
-  { tag: tags.heading1, fontSize: '1.45em' },
-  { tag: tags.heading2, fontSize: '1.25em' },
-  { tag: tags.strong, fontWeight: '700', color: '#111827' },
-  { tag: tags.emphasis, fontStyle: 'italic', color: '#374151' },
-  { tag: tags.link, color: '#2563eb', textDecoration: 'underline' },
-  { tag: tags.url, color: '#2563eb' },
-  { tag: tags.quote, color: '#6b7280', fontStyle: 'italic' },
-  { tag: tags.monospace, color: '#9a3412', backgroundColor: '#fff7ed' },
-  { tag: tags.keyword, color: '#7c3aed' },
-  { tag: tags.atom, color: '#0f766e' },
-  { tag: tags.bool, color: '#0f766e' },
-  { tag: tags.number, color: '#b45309' },
-  { tag: tags.string, color: '#047857' },
-  { tag: tags.comment, color: '#6b7280', fontStyle: 'italic' },
-  { tag: tags.variableName, color: '#1d4ed8' },
-  { tag: tags.definition(tags.variableName), color: '#be123c' },
-  { tag: tags.punctuation, color: '#6b7280' },
-  { tag: tags.processingInstruction, color: '#9333ea' }
-])
-const editorTheme = EditorView.theme({
-  '&': {
-    minHeight: '560px',
-    backgroundColor: 'var(--surface)',
-    color: 'var(--text)',
-    fontFamily: 'var(--font-serif)',
-    fontSize: '1.05rem',
-    lineHeight: '1.85'
-  },
-  '&.cm-focused': {
-    outline: 'none'
-  },
-  '.cm-content': {
-    padding: '2rem',
-    caretColor: 'var(--accent)'
-  },
-  '.cm-line': {
-    padding: '0 2px'
-  },
-  '.cm-scroller': {
-    minHeight: '560px'
-  },
-  '.cm-selectionBackground': {
-    backgroundColor: 'rgba(37, 99, 235, 0.28) !important'
-  },
-  '&.cm-focused .cm-selectionBackground': {
-    backgroundColor: 'rgba(37, 99, 235, 0.36) !important'
-  },
-  '.cm-content ::selection': {
-    backgroundColor: 'rgba(37, 99, 235, 0.36)'
-  },
-  '.cm-activeLine': {
-    backgroundColor: 'transparent'
-  },
-  '.cm-activeLineGutter': {
-    backgroundColor: 'transparent'
-  },
-  '.cm-gutters': {
-    backgroundColor: '#fafaf8',
-    borderRight: '1px solid var(--border-light)',
-    color: 'var(--text-tertiary)'
-  },
-  '.cm-placeholder': {
-    color: 'var(--text-tertiary)'
-  }
-})
 
 const turndown = new TurndownService({
   headingStyle: 'atx',
@@ -309,29 +204,48 @@ function renderAlignedMarkdown(text) {
 }
 
 function getSelectedText() {
-  if (!editorView) return ''
-  const selection = editorView.state.selection.main
-  return editorView.state.doc.sliceString(selection.from, selection.to)
+  const input = editorInput.value
+  if (!input) return ''
+  return markdownText.value.slice(input.selectionStart, input.selectionEnd)
 }
 
 function replaceSelection(insertText, selectStartOffset = insertText.length, selectEndOffset = selectStartOffset) {
-  if (!editorView) {
+  const input = editorInput.value
+  if (!input) {
     markdownText.value += insertText
+    nextTick(growEditorToContent)
     return
   }
 
-  const selection = editorView.state.selection.main
-  const start = selection.from
-  editorView.dispatch({
-    changes: { from: selection.from, to: selection.to, insert: insertText },
-    selection: {
-      anchor: start + selectStartOffset,
-      head: start + selectEndOffset
-    },
-    scrollIntoView: true,
-    userEvent: 'input'
+  const start = input.selectionStart
+  const end = input.selectionEnd
+  markdownText.value = `${markdownText.value.slice(0, start)}${insertText}${markdownText.value.slice(end)}`
+  nextTick(() => {
+    input.focus()
+    input.setSelectionRange(start + selectStartOffset, start + selectEndOffset)
+    growEditorToContent()
   })
-  editorView.focus()
+}
+
+function resizeEditorToContent() {
+  const input = editorInput.value
+  if (!input) return
+  const scrollTop = window.scrollY
+  input.style.height = '0px'
+  const borderHeight = input.offsetHeight - input.clientHeight
+  input.style.height = `${input.scrollHeight + borderHeight}px`
+  window.scrollTo(window.scrollX, scrollTop)
+}
+
+function growEditorToContent() {
+  const input = editorInput.value
+  if (!input) return
+  const borderHeight = input.offsetHeight - input.clientHeight
+  const targetHeight = input.scrollHeight + borderHeight
+  if (targetHeight <= input.offsetHeight) return
+  const scrollTop = window.scrollY
+  input.style.height = `${targetHeight}px`
+  window.scrollTo(window.scrollX, scrollTop)
 }
 
 function wrapSelection(before, after) {
@@ -364,42 +278,6 @@ function alignSelection(align) {
   replaceSelection(`\n\n::: ${align}\n${body}\n:::\n\n`, 6 + align.length, 6 + align.length + body.length)
 }
 
-function setEditorValue(value) {
-  if (!editorView) return
-  const current = editorView.state.doc.toString()
-  if (current === value) return
-  editorView.dispatch({
-    changes: { from: 0, to: current.length, insert: value }
-  })
-}
-
-function initEditor() {
-  if (editorView || !editorHost.value) return
-
-  editorView = new EditorView({
-    parent: editorHost.value,
-    state: EditorState.create({
-      doc: markdownText.value,
-      extensions: [
-        basicSetup,
-        markdownLanguage({ codeLanguages }),
-        syntaxHighlighting(editorHighlightStyle, { fallback: true }),
-        editorTheme,
-        placeholder('开始写 Markdown...'),
-        EditorView.lineWrapping,
-        EditorView.updateListener.of((update) => {
-          if (!update.docChanged) return
-          syncingFromEditor = true
-          markdownText.value = update.state.doc.toString()
-          nextTick(() => {
-            syncingFromEditor = false
-          })
-        })
-      ]
-    })
-  })
-}
-
 async function imageHandler() {
   const input = document.createElement('input')
   input.type = 'file'
@@ -430,31 +308,19 @@ function insertInternalLink(page) {
 }
 
 function emitSave() {
+  const source = markdownText.value
   emit('save', {
-    html: normalizeInternalLinks(markdownToHtml(markdownText.value)),
-    markdown: markdownText.value
+    html: normalizeInternalLinks(markdownToHtml(source)),
+    markdown: source
   })
 }
 
-watch(() => props.modelValue, (value) => {
-  markdownText.value = props.markdownValue || htmlToMarkdown(value)
-  if (!syncingFromEditor) {
-    nextTick(() => setEditorValue(markdownText.value))
-  }
+watch(() => [props.modelValue, props.markdownValue], ([html, markdownSource]) => {
+  markdownText.value = markdownSource || htmlToMarkdown(html)
+  nextTick(resizeEditorToContent)
 }, { immediate: true })
 
-watch(() => props.markdownValue, (value) => {
-  if (!value || syncingFromEditor) return
-  markdownText.value = value
-  nextTick(() => setEditorValue(value))
-})
-
 onMounted(() => {
-  initEditor()
-})
-
-onBeforeUnmount(() => {
-  editorView?.destroy()
-  editorView = null
+  resizeEditorToContent()
 })
 </script>

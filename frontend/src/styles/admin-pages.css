@@ -111,6 +111,30 @@
   box-shadow: var(--shadow-md);
 }
 
+.markdown-editor-textarea {
+  display: block;
+  min-height: 560px;
+  padding: 2rem;
+  resize: vertical;
+  overflow-y: hidden;
+  outline: none;
+  font: inherit;
+  font-family: var(--font-serif);
+  font-size: 1.05rem;
+  line-height: 1.85;
+  caret-color: var(--accent);
+  white-space: pre-wrap;
+}
+
+.markdown-editor-textarea:focus {
+  border-color: var(--accent);
+  box-shadow: var(--shadow-md);
+}
+
+.markdown-editor-textarea::selection {
+  background: rgba(37, 99, 235, 0.36);
+}
+
 .ql-toolbar.ql-snow {
   border: none !important;
   padding: 0 !important;
