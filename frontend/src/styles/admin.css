@@ -132,6 +132,44 @@ a:hover {
     margin-left: 12px;
 }
 
+.header-tools {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-left: 12px;
+}
+
+.data-group-selector {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.data-group-field {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-secondary);
+    font-size: 0.78rem;
+    white-space: nowrap;
+}
+
+.data-group-field select {
+    max-width: 160px;
+    height: 32px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    padding: 0 28px 0 8px;
+}
+
+.data-group-create {
+    height: 32px;
+}
+
 /* ========== 按钮通用 ========== */
 .btn {
     display: inline-flex;
@@ -732,6 +770,15 @@ a:hover {
         flex-direction: column;
         height: auto;
         padding: 0.5rem 0;
+    }
+    .header-tools {
+        width: 100%;
+        justify-content: center;
+        flex-wrap: wrap;
+        margin-left: 0;
+    }
+    .data-group-field select {
+        max-width: 180px;
     }
     .nav-tabs {
         justify-content: center;

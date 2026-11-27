@@ -6,6 +6,7 @@ frontend/.vite/
 # Private local knowledge-base data.
 data/*
 !data/.gitkeep
+data-*/
 
 # Private uploaded files.
 public/uploads/*

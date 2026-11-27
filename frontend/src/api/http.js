@@ -1,5 +1,16 @@
+import { getRequestDataGroupId } from '../utils/dataGroups'
+
+function withDataGroup(path) {
+  const dataGroupId = getRequestDataGroupId()
+  if (!dataGroupId || !path.startsWith('/api/')) return path
+
+  const url = new URL(path, window.location.origin)
+  url.searchParams.set('dataGroup', dataGroupId)
+  return `${url.pathname}${url.search}${url.hash}`
+}
+
 async function request(path, options = {}) {
-  const response = await fetch(path, {
+  const response = await fetch(withDataGroup(path), {
     headers: options.body instanceof FormData ? undefined : { 'Content-Type': 'application/json' },
     ...options
   })

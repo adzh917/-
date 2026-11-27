@@ -46,6 +46,97 @@ a:hover {
   text-shadow: 0 0 8px var(--accent-glow);
 }
 
+.readonly-app {
+  min-height: 100vh;
+  padding-top: 46px;
+}
+
+.readonly-app > .data-group-selector {
+  position: fixed;
+  top: 12px;
+  right: 18px;
+  z-index: 50;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  background:
+    linear-gradient(180deg, rgba(26, 29, 33, 0.96), rgba(11, 13, 15, 0.92));
+  border: 1px solid rgba(107, 201, 178, 0.28);
+  border-radius: var(--radius);
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.45),
+    0 8px 24px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(212, 214, 217, 0.06);
+  backdrop-filter: blur(10px);
+}
+
+.readonly-app > .data-group-selector::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 10px rgba(107, 201, 178, 0.8);
+  flex: 0 0 auto;
+}
+
+.readonly-app > .data-group-selector::after {
+  content: '';
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: -1px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(107, 201, 178, 0.85), transparent);
+  opacity: 0.7;
+}
+
+.readonly-app .data-group-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.readonly-app .data-group-field span {
+  color: var(--text-muted);
+}
+
+.readonly-app .data-group-field select {
+  appearance: none;
+  max-width: 190px;
+  height: 30px;
+  border: 1px solid rgba(107, 201, 178, 0.36);
+  border-radius: var(--radius);
+  background:
+    linear-gradient(45deg, transparent 50%, var(--accent) 50%) right 12px center / 5px 5px no-repeat,
+    linear-gradient(135deg, var(--accent) 50%, transparent 50%) right 7px center / 5px 5px no-repeat,
+    rgba(19, 22, 25, 0.9);
+  color: var(--text);
+  font: inherit;
+  letter-spacing: 0;
+  text-transform: none;
+  padding: 0 28px 0 10px;
+  outline: none;
+  box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.22);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, color 0.16s ease;
+}
+
+.readonly-app .data-group-field select:hover,
+.readonly-app .data-group-field select:focus {
+  border-color: rgba(107, 201, 178, 0.75);
+  color: #fff;
+  box-shadow:
+    0 0 14px rgba(107, 201, 178, 0.16),
+    inset 0 0 12px rgba(0, 0, 0, 0.22);
+}
+
 /* ========== 布局容器 ========== */
 .container {
   max-width: var(--max-width-wide);
@@ -562,6 +653,19 @@ header .subtitle {
 /* 响应式微调 */
 @media (max-width: 700px) {
   html { font-size: 16px; }
+  .readonly-app { padding-top: 60px; }
+  .readonly-app > .data-group-selector {
+    left: 1rem;
+    right: 1rem;
+    top: 10px;
+    justify-content: center;
+  }
+  .readonly-app .data-group-field {
+    min-width: 0;
+  }
+  .readonly-app .data-group-field select {
+    max-width: min(210px, 52vw);
+  }
   .container { padding: 1.5rem 1rem; }
   .page-content { padding: 1.5rem; }
 }

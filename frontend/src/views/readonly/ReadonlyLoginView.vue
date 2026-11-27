@@ -1,5 +1,6 @@
 <template>
   <div class="readonly-login-page">
+    <ReadonlyCursor />
     <div id="terminal-loader" v-show="authenticating">
       <div class="loader-box">
         <div class="title">LIBRARY TERMINAL</div>
@@ -38,6 +39,7 @@
 <script setup>
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
+import ReadonlyCursor from '../../components/ReadonlyCursor.vue'
 import { useReadonlyStyles } from '../../composables/useReadonlyStyles'
 
 const router = useRouter()

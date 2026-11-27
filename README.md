@@ -1,64 +1,134 @@
-# 个人知识库与创作辅助系统
+# 本地个人知识库
 
-一个面向写作者的个人知识库 Web 应用：把零散笔记整理成**素材卡片**，通过**双向链接**发现关联，再用**大纲和草稿**把素材组织成文章。
+一个本地运行的个人知识库应用，提供编辑端和只读端两套入口。项目使用 Vue 3 + Vite 构建前端，Express 提供本地 JSON 数据读写服务，正文内容以 HTML 形式存储在本机 `data/pageContents.json` 中。
 
-> 本项目为《软件工程》课程作业。当前处于开发初期，功能与文档会持续更新。
+## AI Vibecoding 声明
 
-## 1. 项目目标
+本项目 100% 由 AI Vibe Coding 完成，包括需求拆解、前端界面、后端接口、样式设计、文档整理和迭代修复。项目目标是快速构建一个可用、可维护、适合个人本地使用的知识库系统。
 
-解决“笔记很多，但写文章时找不到、用不上”的问题。核心不是做功能最全的笔记软件，而是打通一条轻量的创作链路：
+## 功能概览
 
-**素材卡片 → 双向链接 / 反向链接 → 大纲 → 草稿引用 → 成文**
+- 项目、组别、条目的三级内容管理。
+- Markdown 编辑体验，使用原生 textarea 输入层，保存时转换为 HTML。
+- 编辑端和只读端都通过 HTML 渲染正文。
+- 图片上传与 `/uploads/xxx`、`/uploads/{dataGroupId}/xxx` 路径引用。
+- 内部页面链接。
+- 只读端终端风格深色界面。
+- 只读端形式登录，输入任意内容即可进入。
+- 单页首字下沉和段首缩进开关，默认开启。
+- 编号冲突提示。
+- 上传图片清理接口。
 
-## 2. 核心功能（MVP）
+## 技术栈
 
-- [ ] 用户注册 / 登录（简单实现）
-- [ ] 笔记 CRUD，支持 Markdown 编辑与预览
-- [ ] 标签管理与按标签过滤
-- [ ] 双向链接：正文中写 `[[笔记标题]]`，自动建立链接
-- [ ] 反向链接：在笔记页看到“哪些笔记引用了我”
-- [ ] 全文搜索（标题 + 正文）
-- [ ] 素材卡片：从笔记中标记可复用片段
-- [ ] 大纲编辑器：为文章创建章节大纲
-- [ ] 草稿编辑：把素材卡片 / 笔记引用插入草稿
-- [ ] 基础知识图谱：节点 + 边，点击跳转（简化版）
+- 前端：Vue 3、Vite、Pinia、Vue Router
+- 后端：Node.js、Express
+- 数据：本地 JSON 文件，支持多个独立数据组
+- 图片：默认组使用 `public/uploads/`，新数据组使用各自目录下的 `uploads/`
 
-## 3. 后续功能（非 MVP，时间允许再做）
-
-- [ ] 文章导出 Markdown
-- [ ] 图谱布局优化
-- [ ] 版本历史
-- [ ] 多人协作 / 分享
-- [ ] AI 辅助写作（暂不做，避免不稳定依赖）
-
-## 4. 技术栈（暂定，阶段 2 确认）
-
-| 层次 | 选型 | 说明 |
-|---|---|---|
-| 后端 | Python + Flask 或 FastAPI | 团队熟悉 Python，学习曲线平缓 |
-| 数据库 | SQLite | 零配置，适合课程项目；后续可换 PostgreSQL |
-| 前端 | 原生 HTML/CSS/JS + Jinja2 模板 | 团队无前端框架经验，先用最小依赖 |
-| 测试 | pytest | 后端接口与核心逻辑测试 |
-| 协作 | GitHub + Issue + Pull Request | 分支开发，PR 合并 |
-
-> 技术栈在阶段 2 系统设计时最终确认，确认后更新本节。
-
-## 5. 目录结构（规划）
+## 目录结构
 
 ```text
-knowledge-base/
-├── app/
-│   ├── __init__.py          # 应用工厂
-│   ├── models.py            # 数据模型
-│   ├── routes/              # 路由蓝图
-│   ├── services/            # 业务逻辑（链接解析、搜索等）
-│   ├── templates/           # Jinja2 模板
-│   └── static/              # CSS / JS
-├── tests/                   # pytest 测试
-├── docs/                    # 需求、设计、会议记录
-├── scripts/                 # 初始化数据等脚本
-├── .env.example             # 环境变量示例（不含真实密钥）
-├── .gitignore
-├── requirements.txt
-├── README.md
-└── LICENSE
+app/
+├── data/                    默认本地 JSON 数据组
+├── data-*/                  新建的独立 JSON 数据组
+├── frontend/                Vue 前端工程
+├── public/uploads/          默认数据组上传图片
+├── scripts/start-app.js     构建并启动应用
+├── src/server/              Express 后端
+├── server.js                服务入口
+├── 使用说明.md              使用说明
+└── 项目规则.md              AI 协作与项目约束
+```
+
+## 安装
+
+```powershell
+cd D:\others\app
+npm install
+cd frontend
+npm install
+```
+
+## 启动
+
+```powershell
+cd D:\others\app
+npm start
+```
+
+启动后本机访问：
+
+```text
+编辑端：http://localhost:3000/#/
+只读端：http://localhost:3000/#/readonly
+```
+
+服务默认监听 `0.0.0.0:3000`，终端提示使用 `localhost`。`0.0.0.0` 只是监听所有网卡，不代表自动公网可访问；外部访问仍需要防火墙、路由或内网穿透工具配合。
+
+## 开发
+
+后端：
+
+```powershell
+cd D:\others\app
+npm run server
+```
+
+前端：
+
+```powershell
+cd D:\others\app\frontend
+npm run dev
+```
+
+开发入口：
+
+```text
+编辑端：http://127.0.0.1:5173/
+只读端：http://127.0.0.1:5173/#/readonly
+```
+
+## 数据说明
+
+## 数据组说明
+
+应用支持多个彼此独立的数据组。默认数据组位于 `data/`，编辑端建立的新数据组会生成同级的 `data-*` 文件夹。每个数据组目录内都有 `data-group.json` 标志文件，用来声明这是一组独立知识库数据。
+
+编辑端和只读端的当前数据组选择分别保存在浏览器本地存储中，二者互不影响。编辑端顶部可以切换数据组，也可以点击“+ 数据组”建立新的空数据组并自动切换；只读端右上角可以独立切换浏览的数据组。
+
+每个数据组目录内的核心数据文件包括：
+
+```text
+data-group.json
+siteTitle.json
+intro.json
+nav.json
+groups.json
+pages.json
+pageContents.json
+```
+
+正文渲染值必须继续以 HTML 存储。当前页面内容对象可同时保存 `content` 和 `markdown`：`content` 是编辑端和只读端通过 `v-html` 渲染的 HTML，`markdown` 是再次进入编辑模式时使用的 Markdown 源文。不要把 `pageContents.json` 批量迁移为纯 Markdown，也不要破坏旧正文中的 `/uploads/xxx` 图片路径。
+
+默认数据组继续使用 `public/uploads/` 和旧的 `/uploads/xxx` 图片路径。新数据组上传的图片会保存在该数据组目录下的 `uploads/` 子目录，并以 `/uploads/{dataGroupId}/xxx` 形式引用。
+
+## 安全说明
+
+只读端登录只是形式登录，不是真实鉴权。若通过局域网或内网穿透暴露地址，应默认认为知道地址的人可以访问只读内容。编辑端也没有面向公网的权限系统，不建议直接暴露到公网。
+
+## 验证
+
+前端构建：
+
+```powershell
+cd D:\others\app\frontend
+npm run build
+```
+
+后端结构检查：
+
+```powershell
+cd D:\others\app
+node -e "const { createApp } = require('./src/server/app'); const app = createApp({ serveFrontend: true }); console.log(typeof app.listen === 'function' ? 'server app ok' : 'bad')"
+```

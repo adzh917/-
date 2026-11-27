@@ -5,9 +5,11 @@ const siteRoutes = require('./routes/site');
 const navRoutes = require('./routes/nav');
 const sectionRoutes = require('./routes/sections');
 const pageRoutes = require('./routes/pages');
-const { router: uploadRoutes, uploadErrorHandler } = require('./routes/upload');
+const dataGroupRoutes = require('./routes/dataGroups');
+const { router: uploadRoutes, serveGroupUploads, uploadErrorHandler } = require('./routes/upload');
 const numberRoutes = require('./routes/numbers');
 const { FRONTEND_DIST_DIR, PUBLIC_DIR, UPLOAD_DIR } = require('./paths');
+const { runWithDataGroup } = require('./storage/jsonStore');
 
 const JSON_BODY_LIMIT = process.env.JSON_BODY_LIMIT || '10mb';
 
@@ -25,12 +27,20 @@ function apiErrorHandler(err, req, res, next) {
   res.status(err.status || 500).json({ error: err.message || '服务器内部错误' });
 }
 
+function dataGroupMiddleware(req, res, next) {
+  const requestedGroup = req.query.dataGroup || req.get('X-Data-Group');
+  runWithDataGroup(requestedGroup, next);
+}
+
 function createApp({ serveFrontend = true } = {}) {
   const app = express();
 
   app.use(express.json({ limit: JSON_BODY_LIMIT }));
   app.use(jsonBodyErrorHandler);
+  app.use('/uploads/:dataGroupId', serveGroupUploads);
   app.use('/uploads', express.static(UPLOAD_DIR));
+  app.use('/api', dataGroupMiddleware);
+  app.use('/api', dataGroupRoutes);
   app.use('/api', siteRoutes);
   app.use('/api', navRoutes);
   app.use('/api', sectionRoutes);

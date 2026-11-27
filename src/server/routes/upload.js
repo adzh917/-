@@ -3,7 +3,14 @@ const fs = require('fs');
 const path = require('path');
 const multer = require('multer');
 const { UPLOAD_DIR } = require('../paths');
-const { readJSON } = require('../storage/jsonStore');
+const { getCurrentDataGroupId, readJSON } = require('../storage/jsonStore');
+const {
+  getDataGroupDir,
+  getUploadDirForDataGroup,
+  getUploadPublicPath,
+  isSafeDataGroupId,
+  resolveDataGroupId
+} = require('../storage/dataGroups');
 
 const router = express.Router();
 
@@ -15,8 +22,9 @@ ensureUploadDir();
 
 const storage = multer.diskStorage({
   destination(req, file, cb) {
-    ensureUploadDir();
-    cb(null, UPLOAD_DIR);
+    const uploadDir = getUploadDirForDataGroup(getCurrentDataGroupId());
+    if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
+    cb(null, uploadDir);
   },
   filename(req, file, cb) {
     const unique = `${Date.now()}-${Math.round(Math.random() * 1E9)}`;
@@ -50,25 +58,34 @@ function getAllReferencedImages() {
 
 router.post('/upload', upload.single('image'), (req, res) => {
   if (!req.file) return res.status(400).json({ error: '没有上传文件' });
-  res.json({ location: `/uploads/${req.file.filename}` });
+  res.json({ location: getUploadPublicPath(getCurrentDataGroupId(), req.file.filename) });
 });
 
 router.post('/cleanup-images', (req, res) => {
-  ensureUploadDir();
+  const uploadDir = getUploadDirForDataGroup(getCurrentDataGroupId());
+  if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
   const referenced = getAllReferencedImages();
-  const files = fs.readdirSync(UPLOAD_DIR);
+  const files = fs.readdirSync(uploadDir);
   const deleted = [];
 
   for (const file of files) {
-    const filePath = `/uploads/${file}`;
+    const filePath = getUploadPublicPath(getCurrentDataGroupId(), file);
     if (!referenced.has(filePath)) {
-      fs.unlinkSync(path.join(UPLOAD_DIR, file));
+      fs.unlinkSync(path.join(uploadDir, file));
       deleted.push(file);
     }
   }
 
   res.json({ deleted, message: `已清理 ${deleted.length} 个未引用的图片` });
 });
+
+function serveGroupUploads(req, res, next) {
+  const dataGroupId = req.params.dataGroupId;
+  if (!isSafeDataGroupId(dataGroupId) || resolveDataGroupId(dataGroupId) !== dataGroupId) return next();
+  const uploadDir = path.join(getDataGroupDir(dataGroupId), 'uploads');
+  if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
+  return express.static(uploadDir)(req, res, next);
+}
 
 function uploadErrorHandler(err, req, res, next) {
   if (!err) return next();
@@ -81,5 +98,6 @@ function uploadErrorHandler(err, req, res, next) {
 
 module.exports = {
   router,
+  serveGroupUploads,
   uploadErrorHandler
 };

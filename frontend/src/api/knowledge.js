@@ -1,6 +1,9 @@
 import { del, get, post, put } from './http'
 
 export const knowledgeApi = {
+  getDataGroups: () => get('/api/dataGroups'),
+  createDataGroup: (payload) => post('/api/dataGroups', payload),
+
   getSiteTitle: () => get('/api/siteTitle'),
   updateSiteTitle: (title) => put('/api/siteTitle', { title }),
   getSiteAppearance: () => get('/api/siteAppearance'),
