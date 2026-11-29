@@ -27,3 +27,9 @@ Thumbs.db
 
 coverage/
 .nyc_output/
+
+# Local testing tools
+/llm-lab/
+
+# Old files
+项目规则.md

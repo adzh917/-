@@ -3,7 +3,8 @@
   "version": "1.0.0",
   "scripts": {
     "start": "node scripts/start-app.js",
-    "server": "node server.js"
+    "server": "node server.js",
+    "llm-lab": "node llm-lab/server.js"
   },
   "dependencies": {
     "express": "^4.18.2",
