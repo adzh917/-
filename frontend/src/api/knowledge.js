@@ -13,16 +13,19 @@ export const knowledgeApi = {
 
   getNav: () => get('/api/nav'),
   createTab: (payload) => post('/api/nav', payload),
+  reorderTabs: (ids) => put('/api/nav/order', { ids }),
   renameTab: (tabId, name) => put(`/api/nav/${encodeURIComponent(tabId)}`, { name }),
   deleteTab: (tabId) => del(`/api/nav/${encodeURIComponent(tabId)}`),
 
   getSections: (tabId) => get(`/api/sections/${encodeURIComponent(tabId)}`),
   createSection: (tabId, payload) => post(`/api/sections/${encodeURIComponent(tabId)}`, payload),
+  reorderSections: (tabId, ids) => put(`/api/sections/${encodeURIComponent(tabId)}/order`, { ids }),
   renameSection: (tabId, groupId, name) => put(`/api/sections/${encodeURIComponent(tabId)}/${encodeURIComponent(groupId)}`, { name }),
   deleteSection: (tabId, groupId) => del(`/api/sections/${encodeURIComponent(tabId)}/${encodeURIComponent(groupId)}`),
 
   getPages: (groupId) => get(`/api/pages/${encodeURIComponent(groupId)}`),
   createPage: (groupId, payload) => post(`/api/pages/${encodeURIComponent(groupId)}`, payload),
+  reorderPages: (groupId, ids) => put(`/api/pages/${encodeURIComponent(groupId)}/order`, { ids }),
   renamePage: (groupId, pageId, title) => put(`/api/pages/${encodeURIComponent(groupId)}/${encodeURIComponent(pageId)}`, { title }),
   deletePage: (groupId, pageId) => del(`/api/pages/${encodeURIComponent(groupId)}/${encodeURIComponent(pageId)}`),
 

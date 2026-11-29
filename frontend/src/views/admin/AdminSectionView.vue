@@ -2,10 +2,28 @@
   <Breadcrumb :items="breadcrumbItems" />
 
   <EmptyState v-if="groups.length === 0">暂无组别，请新建一个组。</EmptyState>
-  <section v-for="group in groups" :key="group.id" class="group-block">
+  <section v-for="(group, groupIndex) in groups" :key="group.id" class="group-block">
     <div class="group-header">
       <span class="group-name">📂 {{ group.name }}</span>
       <div class="group-actions">
+        <div class="order-controls" aria-label="组别排序">
+          <button
+            class="btn btn-sm order-btn"
+            type="button"
+            title="上移组别"
+            aria-label="上移组别"
+            :disabled="orderBusy || groupIndex === 0"
+            @click="moveGroup(groupIndex, -1)"
+          >↑</button>
+          <button
+            class="btn btn-sm order-btn"
+            type="button"
+            title="下移组别"
+            aria-label="下移组别"
+            :disabled="orderBusy || groupIndex === groups.length - 1"
+            @click="moveGroup(groupIndex, 1)"
+          >↓</button>
+        </div>
         <button class="btn btn-sm rename-group-btn" type="button" @click="renameGroup(group)">✎ 重命名</button>
         <button class="btn btn-sm add-entry-btn" type="button" @click="addPage(group)">+ 条目</button>
         <button class="btn btn-sm btn-danger del-group-btn" type="button" @click="deleteGroup(group)">删除组</button>
@@ -13,7 +31,7 @@
     </div>
     <div class="group-body">
       <div v-if="(pagesByGroup[group.id] || []).length === 0" class="empty-hint">此组暂无条目</div>
-      <div v-for="page in pagesByGroup[group.id] || []" :key="page.id" class="entry-item">
+      <div v-for="(page, pageIndex) in pagesByGroup[group.id] || []" :key="page.id" class="entry-item">
         <RouterLink
           class="entry-link"
           :to="{ name: 'admin-content', params: { pageId: page.id }, query: { tab: tabId, group: group.id } }"
@@ -21,6 +39,24 @@
           {{ page.title }}
         </RouterLink>
         <div class="entry-actions">
+          <div class="order-controls" aria-label="条目排序">
+            <button
+              class="btn btn-sm order-btn"
+              type="button"
+              title="上移条目"
+              aria-label="上移条目"
+              :disabled="orderBusy || pageIndex === 0"
+              @click="movePage(group.id, pageIndex, -1)"
+            >↑</button>
+            <button
+              class="btn btn-sm order-btn"
+              type="button"
+              title="下移条目"
+              aria-label="下移条目"
+              :disabled="orderBusy || pageIndex === (pagesByGroup[group.id] || []).length - 1"
+              @click="movePage(group.id, pageIndex, 1)"
+            >↓</button>
+          </div>
           <button class="btn btn-sm rename-page-btn" type="button" @click="renamePage(group, page)">✎</button>
           <button class="btn btn-sm btn-danger del-page-btn" type="button" @click="deletePage(group, page)">×</button>
         </div>
@@ -39,6 +75,7 @@ import { useKnowledgeStore } from '../../stores/knowledge'
 import { useUiStore } from '../../stores/ui'
 import { useSectionActionsStore } from '../../stores/sectionActions'
 import { generateId } from '../../utils/id'
+import { moveItem } from '../../utils/reorder'
 
 const route = useRoute()
 const store = useKnowledgeStore()
@@ -46,6 +83,7 @@ const ui = useUiStore()
 const sectionActions = useSectionActionsStore()
 const groups = ref([])
 const pagesByGroup = ref({})
+const orderBusy = ref(false)
 const tabId = computed(() => route.params.tabId)
 const currentTab = computed(() => store.nav.find((tab) => tab.id === tabId.value))
 const breadcrumbItems = computed(() => [
@@ -81,6 +119,22 @@ async function renameGroup(group) {
     await loadData()
   } catch (error) {
     ui.toast(`重命名失败：${error.message}`)
+  }
+}
+
+async function moveGroup(index, offset) {
+  if (orderBusy.value) return
+  const reordered = moveItem(groups.value, index, offset)
+  if (reordered === groups.value) return
+
+  orderBusy.value = true
+  try {
+    await knowledgeApi.reorderSections(tabId.value, reordered.map((group) => group.id))
+    groups.value = reordered
+  } catch (error) {
+    ui.toast(`排序失败：${error.message}`)
+  } finally {
+    orderBusy.value = false
   }
 }
 
@@ -120,6 +174,23 @@ async function renamePage(group, page) {
     await loadData()
   } catch (error) {
     ui.toast(`重命名失败：${error.message}`)
+  }
+}
+
+async function movePage(groupId, index, offset) {
+  if (orderBusy.value) return
+  const currentPages = pagesByGroup.value[groupId] || []
+  const reordered = moveItem(currentPages, index, offset)
+  if (reordered === currentPages) return
+
+  orderBusy.value = true
+  try {
+    await knowledgeApi.reorderPages(groupId, reordered.map((page) => page.id))
+    pagesByGroup.value = { ...pagesByGroup.value, [groupId]: reordered }
+  } catch (error) {
+    ui.toast(`排序失败：${error.message}`)
+  } finally {
+    orderBusy.value = false
   }
 }
 

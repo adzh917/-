@@ -1,5 +1,6 @@
 const express = require('express');
 const { readJSON, writeJSON } = require('../storage/jsonStore');
+const { reorderByIds } = require('../utils/reorder');
 
 const router = express.Router();
 
@@ -14,6 +15,17 @@ router.post('/nav', (req, res) => {
   nav.push({ id, name });
   writeJSON('nav.json', nav);
   res.status(201).json({ success: true });
+});
+
+router.put('/nav/order', (req, res, next) => {
+  try {
+    const nav = readJSON('nav.json') || [];
+    const reordered = reorderByIds(nav, req.body?.ids);
+    writeJSON('nav.json', reordered);
+    res.json({ success: true });
+  } catch (error) {
+    next(error);
+  }
 });
 
 router.put('/nav/:id', (req, res) => {

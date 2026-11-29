@@ -1,6 +1,7 @@
 const express = require('express');
 const { readJSON, writeJSON } = require('../storage/jsonStore');
 const { getAllPages } = require('../utils/pageIndex');
+const { reorderByIds } = require('../utils/reorder');
 
 const router = express.Router();
 
@@ -34,6 +35,20 @@ router.post('/pages/:groupId', (req, res) => {
   writeJSON('pageContents.json', contents);
 
   res.status(201).json({ success: true });
+});
+
+router.put('/pages/:groupId/order', (req, res, next) => {
+  try {
+    const pages = readJSON('pages.json') || {};
+    const { groupId } = req.params;
+    if (!pages[groupId]) return res.status(404).json({ error: '组别不存在' });
+
+    pages[groupId] = reorderByIds(pages[groupId], req.body?.ids);
+    writeJSON('pages.json', pages);
+    res.json({ success: true });
+  } catch (error) {
+    next(error);
+  }
 });
 
 router.put('/pages/:groupId/:pageId', (req, res) => {

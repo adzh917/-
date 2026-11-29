@@ -1,5 +1,6 @@
 const express = require('express');
 const { readJSON, writeJSON } = require('../storage/jsonStore');
+const { reorderByIds } = require('../utils/reorder');
 
 const router = express.Router();
 
@@ -26,6 +27,20 @@ router.post('/sections/:tabId', (req, res) => {
   writeJSON('pages.json', pages);
 
   res.status(201).json({ success: true });
+});
+
+router.put('/sections/:tabId/order', (req, res, next) => {
+  try {
+    const groups = readJSON('groups.json') || {};
+    const { tabId } = req.params;
+    if (!groups[tabId]) return res.status(404).json({ error: '项目不存在' });
+
+    groups[tabId] = reorderByIds(groups[tabId], req.body?.ids);
+    writeJSON('groups.json', groups);
+    res.json({ success: true });
+  } catch (error) {
+    next(error);
+  }
 });
 
 router.put('/sections/:tabId/:groupId', (req, res) => {

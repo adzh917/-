@@ -8,6 +8,7 @@
 
 .tab-card-actions {
   display: flex;
+  align-items: center;
   gap: 4px;
   opacity: 0;
   transition: 0.2s;
@@ -15,6 +16,67 @@
 
 .tab-card:hover .tab-card-actions {
   opacity: 1;
+}
+
+.order-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.order-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  min-width: 30px;
+  height: 30px;
+  padding: 0;
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.order-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.35;
+}
+
+.tab-card:focus-within .tab-card-actions,
+.entry-item:focus-within .entry-actions {
+  opacity: 1;
+}
+
+@media (hover: none), (max-width: 700px) {
+  .tab-card-actions,
+  .entry-actions {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 700px) {
+  .tab-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .tab-card-name,
+  .entry-link {
+    min-width: 0;
+  }
+
+  .tab-card-actions,
+  .entry-actions {
+    flex-shrink: 0;
+  }
+
+  .group-header {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .group-actions {
+    width: 100%;
+    flex-wrap: wrap;
+  }
 }
 
 .intro-text {

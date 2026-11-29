@@ -16,6 +16,7 @@
         <button class="btn btn-sm" type="button" @mousedown.prevent @click="prefixSelection('1. ')">编号列表</button>
         <button class="btn btn-sm" type="button" @mousedown.prevent @click="insertHorizontalRule">分割线</button>
         <button class="btn btn-sm" type="button" @mousedown.prevent @click="insertTable">表格</button>
+        <button class="btn btn-sm" type="button" title="在表格单元格内插入换行" @mousedown.prevent @click="insertTableBreak">单元格换行</button>
         <button class="btn btn-sm" type="button" @mousedown.prevent @click="wrapSelection('[[', ']]')">遮挡</button>
         <button class="btn btn-sm" type="button" @mousedown.prevent @click="alignSelection('left')">左对齐</button>
         <button class="btn btn-sm" type="button" @mousedown.prevent @click="alignSelection('center')">居中</button>
@@ -50,6 +51,7 @@ import { nextTick, onMounted, ref, watch } from 'vue'
 import { knowledgeApi } from '../api/knowledge'
 import { useUiStore } from '../stores/ui'
 import { createInternalPageHref, normalizeInternalLinks } from '../utils/internalLinks'
+import { enableTableCellBreaks } from '../utils/markdownTableBreaks'
 import InternalLinkDialog from './InternalLinkDialog.vue'
 
 const props = defineProps({
@@ -74,6 +76,7 @@ const markdown = new MarkdownIt({
   breaks: false,
   linkify: false
 })
+enableTableCellBreaks(markdown)
 
 const alignClassMap = {
   left: 'ql-align-left',
@@ -151,6 +154,11 @@ turndown.addRule('quillCodeBlock', {
 turndown.addRule('redactedText', {
   filter: (node) => node.nodeType === 1 && node.classList?.contains('kb-redacted'),
   replacement: (content) => `[[${content.trim()}]]`
+})
+
+turndown.addRule('tableCellBreak', {
+  filter: (node) => node.nodeName === 'BR' && Boolean(node.closest('td, th')),
+  replacement: () => '<br>'
 })
 
 function htmlToMarkdown(html) {
@@ -330,6 +338,10 @@ function insertHorizontalRule() {
 function insertTable() {
   const table = '\n\n| 列 1 | 列 2 |\n| --- | --- |\n| 内容 | 内容 |\n\n'
   replaceSelection(table, 32, 34)
+}
+
+function insertTableBreak() {
+  replaceSelection('<br>')
 }
 
 function alignSelection(align) {
