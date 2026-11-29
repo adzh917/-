@@ -1,6 +1,6 @@
 <template>
-  <ReadonlyLoader :show="loading" />
-  <div class="container">
+  <ReadonlyLoader :show="showLoader" />
+  <div v-if="ready" class="container">
     <header class="readonly-home-header">
       <RouterLink class="logo-link" :to="{ name: 'readonly-intro' }" aria-label="介绍页">
         <img :src="logoSrc" :alt="logoAlt" class="logo-icon" width="100" height="100">
@@ -32,8 +32,10 @@
 import { computed, onMounted, ref } from 'vue'
 import ReadonlyLoader from '../../components/ReadonlyLoader.vue'
 import { knowledgeApi } from '../../api/knowledge'
+import { useReadonlyLoadGate } from '../../composables/useReadonlyLoadGate'
 
 const loading = ref(true)
+const { ready, showLoader } = useReadonlyLoadGate(loading)
 const nav = ref([])
 const introHtml = ref('')
 const siteTitle = ref('知识库')

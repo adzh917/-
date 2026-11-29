@@ -1,6 +1,6 @@
 <template>
-  <ReadonlyLoader :show="loading" />
-  <div class="container">
+  <ReadonlyLoader :show="showLoader" />
+  <div v-if="ready" class="container">
     <div class="breadcrumb">
       <RouterLink :to="{ name: 'readonly-home' }">首页</RouterLink>
       <span class="sep">/</span>
@@ -21,11 +21,13 @@ import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import ReadonlyLoader from '../../components/ReadonlyLoader.vue'
 import { knowledgeApi } from '../../api/knowledge'
+import { useReadonlyLoadGate } from '../../composables/useReadonlyLoadGate'
 import { INTRO_PAGE_ID } from '../../constants/pages'
 import { navigateInternalPageLink } from '../../utils/internalLinks'
 
 const router = useRouter()
 const loading = ref(true)
+const { ready, showLoader } = useReadonlyLoadGate(loading)
 const pageTitle = ref('知识库')
 const contentHtml = ref('<p>暂无介绍页内容</p>')
 const dropCap = ref(true)

@@ -42,7 +42,7 @@ function moveRing() {
   animationFrame = window.requestAnimationFrame(moveRing)
 }
 
-function handlePointerMove(event) {
+function updateCursorFromEvent(event) {
   const wasVisible = visible.value
   pointerX.value = event.clientX
   pointerY.value = event.clientY
@@ -54,11 +54,27 @@ function handlePointerMove(event) {
   hovering.value = isInteractiveElement(event.target)
 }
 
+function handlePointerMove(event) {
+  updateCursorFromEvent(event)
+}
+
+function handleMouseMove(event) {
+  updateCursorFromEvent(event)
+}
+
 function handlePointerDown() {
   pressed.value = true
 }
 
+function handleMouseDown() {
+  pressed.value = true
+}
+
 function handlePointerUp() {
+  pressed.value = false
+}
+
+function handleMouseUp() {
   pressed.value = false
 }
 
@@ -79,8 +95,11 @@ onMounted(() => {
 
   document.documentElement.classList.add('readonly-custom-cursor-active')
   window.addEventListener('pointermove', handlePointerMove, { passive: true })
+  window.addEventListener('mousemove', handleMouseMove, { passive: true })
   window.addEventListener('pointerdown', handlePointerDown, { passive: true })
+  window.addEventListener('mousedown', handleMouseDown, { passive: true })
   window.addEventListener('pointerup', handlePointerUp, { passive: true })
+  window.addEventListener('mouseup', handleMouseUp, { passive: true })
   window.addEventListener('pointerleave', handlePointerLeave, { passive: true })
   window.addEventListener('pointerover', handlePointerOver, { passive: true })
   animationFrame = window.requestAnimationFrame(moveRing)
@@ -89,8 +108,11 @@ onMounted(() => {
 onBeforeUnmount(() => {
   document.documentElement.classList.remove('readonly-custom-cursor-active')
   window.removeEventListener('pointermove', handlePointerMove)
+  window.removeEventListener('mousemove', handleMouseMove)
   window.removeEventListener('pointerdown', handlePointerDown)
+  window.removeEventListener('mousedown', handleMouseDown)
   window.removeEventListener('pointerup', handlePointerUp)
+  window.removeEventListener('mouseup', handleMouseUp)
   window.removeEventListener('pointerleave', handlePointerLeave)
   window.removeEventListener('pointerover', handlePointerOver)
   if (animationFrame) window.cancelAnimationFrame(animationFrame)

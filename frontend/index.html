@@ -4,6 +4,27 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>知识库</title>
+    <script>
+      (() => {
+        const hashPath = window.location.hash.slice(1)
+        const path = hashPath || window.location.pathname
+        if (path.startsWith('/readonly')) {
+          document.documentElement.classList.add('route-readonly-shell')
+        }
+      })()
+    </script>
+    <style>
+      html.route-readonly-shell,
+      html.route-readonly-shell body,
+      html.route-readonly-shell #app {
+        min-height: 100%;
+        background: #0b0d0f;
+        color: #d4d6d9;
+      }
+      html.route-readonly-shell body {
+        margin: 0;
+      }
+    </style>
   </head>
   <body>
     <div id="app"></div>

@@ -1,6 +1,6 @@
 <template>
-  <ReadonlyLoader :show="loading" />
-  <div class="container">
+  <ReadonlyLoader :show="showLoader" />
+  <div v-if="ready" class="container">
     <div class="breadcrumb">
       <RouterLink :to="{ name: 'readonly-home' }">首页</RouterLink>
       <template v-if="currentTab">
@@ -27,6 +27,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import ReadonlyLoader from '../../components/ReadonlyLoader.vue'
 import { knowledgeApi } from '../../api/knowledge'
+import { useReadonlyLoadGate } from '../../composables/useReadonlyLoadGate'
 import { navigateInternalPageLink } from '../../utils/internalLinks'
 
 const route = useRoute()
@@ -35,6 +36,7 @@ const pageId = computed(() => route.params.pageId)
 const tabId = ref(route.query.tab || '')
 const groupId = ref(route.query.group || '')
 const loading = ref(true)
+const { ready, showLoader } = useReadonlyLoadGate(loading)
 const nav = ref([])
 const pageTitle = ref('页面')
 const contentHtml = ref('<p>暂无内容</p>')

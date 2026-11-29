@@ -190,6 +190,7 @@ router.afterEach((to) => {
     'diagnostic-vue-event-log': 'Vue Event Log Diagnostic'
   }
   document.title = titleMap[to.name] || '知识库'
+  document.documentElement.classList.toggle('route-readonly-shell', to.path.startsWith('/readonly'))
 })
 
 router.beforeEach((to) => {

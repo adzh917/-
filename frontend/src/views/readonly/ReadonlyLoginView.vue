@@ -1,17 +1,12 @@
 <template>
   <div class="readonly-login-page">
     <ReadonlyCursor />
-    <div id="terminal-loader" v-show="authenticating">
-      <div class="loader-box">
-        <div class="title">LIBRARY TERMINAL</div>
-        <div class="loader-bar-track">
-          <div class="loader-bar-fill"></div>
-        </div>
-        <div class="loader-status">AUTHENTICATING...</div>
-      </div>
-    </div>
+    <ReadonlyLoader
+      :show="!readonlyStylesReady || authenticating"
+      :status="authenticating ? 'AUTHENTICATING...' : 'LOADING INTERFACE...'"
+    />
 
-    <div class="login-container" :style="{ opacity: fading ? 0 : 1 }">
+    <div v-if="readonlyStylesReady" class="login-container" :style="{ opacity: fading ? 0 : 1 }">
       <div class="login-box">
         <div class="login-title">LIBRARY TERMINAL</div>
         <div class="login-subtitle">身份验证</div>
@@ -40,10 +35,11 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import ReadonlyCursor from '../../components/ReadonlyCursor.vue'
+import ReadonlyLoader from '../../components/ReadonlyLoader.vue'
 import { useReadonlyStyles } from '../../composables/useReadonlyStyles'
 
 const router = useRouter()
-useReadonlyStyles()
+const { readonlyStylesReady } = useReadonlyStyles()
 
 const username = ref('')
 const password = ref('')
@@ -83,25 +79,47 @@ function login() {
 .login-container {
   width: 420px;
   max-width: 90vw;
-  animation: terminalBoot 0.8s ease-out forwards;
   transition: opacity 0.6s ease;
 }
 
 @keyframes terminalBoot {
   0% {
-    clip-path: inset(0 50%);
+    clip-path: inset(48% 50%);
     opacity: 0;
+    filter: brightness(1.8);
+    transform: scale(0.94);
+  }
+
+  28% {
+    clip-path: inset(48% 0);
+    opacity: 0.45;
+    filter: brightness(1.35);
     transform: scale(0.97);
   }
 
-  60% {
-    clip-path: inset(0 0%);
-    opacity: 0.9;
+  56% {
+    clip-path: inset(0 0);
+    opacity: 0.75;
+    filter: brightness(1.15);
+    transform: scale(1.01);
+  }
+
+  68% {
+    opacity: 0.35;
+  }
+
+  74% {
+    opacity: 1;
+  }
+
+  82% {
+    opacity: 0.72;
   }
 
   100% {
-    clip-path: inset(0 0%);
+    clip-path: inset(0 0);
     opacity: 1;
+    filter: brightness(1);
     transform: none;
   }
 }
@@ -114,6 +132,7 @@ function login() {
   box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.5);
   position: relative;
   overflow: hidden;
+  animation: terminalBoot 1.05s cubic-bezier(0.18, 0.8, 0.24, 1) both;
 }
 
 .login-box::before {
@@ -125,6 +144,37 @@ function login() {
   height: 2px;
   background: linear-gradient(90deg, transparent, var(--accent), transparent);
   opacity: 0.5;
+}
+
+.login-box::after {
+  content: '';
+  position: absolute;
+  left: -20%;
+  right: -20%;
+  top: 0;
+  height: 34%;
+  background: linear-gradient(180deg, transparent, rgba(107, 201, 178, 0.11), transparent);
+  opacity: 0;
+  transform: translateY(-120%);
+  animation: loginScanline 1.05s ease-out both;
+  pointer-events: none;
+}
+
+@keyframes loginScanline {
+  0% {
+    opacity: 0;
+    transform: translateY(-120%);
+  }
+  28% {
+    opacity: 0.9;
+  }
+  72% {
+    opacity: 0.35;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(330%);
+  }
 }
 
 .login-title {

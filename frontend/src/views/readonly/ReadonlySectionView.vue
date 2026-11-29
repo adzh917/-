@@ -1,6 +1,6 @@
 <template>
-  <ReadonlyLoader :show="loading" />
-  <div class="container">
+  <ReadonlyLoader :show="showLoader" />
+  <div v-if="ready" class="container">
     <div class="breadcrumb">
       <RouterLink :to="{ name: 'readonly-home' }">首页</RouterLink>
       <span class="sep">/</span>
@@ -20,7 +20,7 @@
         <ul
           :ref="(el) => setEntryListRef(group.id, el)"
           class="entry-list"
-          :class="{ 'no-pointer': collapsed[group.id] }"
+          :class="{ 'no-pointer': collapsed[group.id], 'is-scrollable': isScrollable(group.id) }"
           :style="listStyle(group.id)"
         >
           <li v-if="(pagesByGroup[group.id] || []).length === 0" class="empty-state">此组暂无条目</li>
@@ -43,16 +43,20 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import ReadonlyLoader from '../../components/ReadonlyLoader.vue'
 import { knowledgeApi } from '../../api/knowledge'
+import { useReadonlyLoadGate } from '../../composables/useReadonlyLoadGate'
 
 const route = useRoute()
 const tabId = computed(() => route.params.tabId)
 const loading = ref(true)
+const { ready, showLoader } = useReadonlyLoadGate(loading)
 const tabName = ref('项目')
 const groups = ref([])
 const pagesByGroup = ref({})
 const collapsed = ref({})
 const listHeights = ref({})
+const listScrollHeights = ref({})
 const entryListRefs = new Map()
+const maxVisibleEntries = 10
 
 function setEntryListRef(groupId, element) {
   if (element) {
@@ -65,7 +69,12 @@ function setEntryListRef(groupId, element) {
 function updateListHeight(groupId) {
   const element = entryListRefs.get(groupId)
   if (!element) return
-  listHeights.value[groupId] = element.scrollHeight
+  const entryItems = Array.from(element.querySelectorAll('.entry-item'))
+  const cappedHeight = entryItems.length > maxVisibleEntries
+    ? entryItems.slice(0, maxVisibleEntries).reduce((total, item) => total + item.offsetHeight, 0)
+    : element.scrollHeight
+  listScrollHeights.value[groupId] = element.scrollHeight
+  listHeights.value[groupId] = Math.max(0, cappedHeight || element.scrollHeight)
 }
 
 function updateAllListHeights() {
@@ -107,6 +116,15 @@ function listStyle(groupId) {
   }
 }
 
+function isScrollable(groupId) {
+  return !collapsed.value[groupId] && (listScrollHeights.value[groupId] || 0) > (listHeights.value[groupId] || 0) + 1
+}
+
 onMounted(loadData)
 watch(tabId, loadData)
+watch(ready, async (isReady) => {
+  if (!isReady) return
+  await nextTick()
+  updateAllListHeights()
+})
 </script>
