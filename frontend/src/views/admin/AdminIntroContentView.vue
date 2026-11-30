@@ -3,6 +3,9 @@
   <div class="page-meta">
     <h1>{{ pageTitle }}</h1>
     <div v-if="!editing" class="page-actions">
+      <RouterLink v-if="isPending" class="pending-pill" :to="{ name: 'admin-versions' }">
+        <AppIcon name="commit" />待审批
+      </RouterLink>
       <label class="page-option">
         <input v-model="dropCap" type="checkbox">
         <span>首字下沉</span>
@@ -36,15 +39,18 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import Breadcrumb from '../../components/Breadcrumb.vue'
 import RichTextEditor from '../../components/RichTextEditor.vue'
+import AppIcon from '../../components/AppIcon.vue'
 import { knowledgeApi } from '../../api/knowledge'
 import { INTRO_PAGE_ID } from '../../constants/pages'
 import { useKnowledgeStore } from '../../stores/knowledge'
 import { useUiStore } from '../../stores/ui'
+import { useVersionStore } from '../../stores/versions'
 import { navigateInternalPageLink } from '../../utils/internalLinks'
 
 const router = useRouter()
 const store = useKnowledgeStore()
 const ui = useUiStore()
+const versions = useVersionStore()
 const contentHtml = ref('<p>加载中...</p>')
 const contentMarkdown = ref('')
 const pageTitle = ref('知识库')
@@ -53,6 +59,8 @@ const paragraphIndent = ref(true)
 const editing = ref(false)
 const loadingPage = ref(false)
 const revertingTypography = ref(false)
+
+const isPending = computed(() => versions.isPagePending(INTRO_PAGE_ID))
 
 const breadcrumbItems = computed(() => [
   { label: '首页', to: '/' },
@@ -100,7 +108,7 @@ async function saveContent(payload) {
     contentHtml.value = html
     contentMarkdown.value = markdown
     editing.value = false
-    ui.toast('介绍页已保存')
+    ui.toast('已保存到草稿，待审批后发布')
   } catch (error) {
     ui.toast(`保存失败：${error.message}`)
   }
@@ -113,7 +121,7 @@ watch([dropCap, paragraphIndent], async ([enabledDropCap, enabledIndent], [previ
     const messages = []
     if (enabledDropCap !== previousDropCap) messages.push(enabledDropCap ? '首字下沉已开启' : '首字下沉已关闭')
     if (enabledIndent !== previousIndent) messages.push(enabledIndent ? '段首缩进已开启' : '段首缩进已关闭')
-    ui.toast(`只读端：${messages.join('；')}`)
+    ui.toast(`排版已保存到草稿：${messages.join('；')}，待审批后发布`)
   } catch (error) {
     revertingTypography.value = true
     dropCap.value = previousDropCap

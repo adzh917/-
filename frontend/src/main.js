@@ -6,6 +6,7 @@ import './styles/admin.css'
 import './styles/admin-pages.css'
 import './styles/readonly.css'
 import './styles/workspace.css'
+import './styles/versions.css'
 
 installHashUrlSync()
 

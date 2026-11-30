@@ -23,6 +23,7 @@
     <button v-if="!readonly" class="collection-create" type="button" :disabled="creating" @click="createGroup"><span class="create-symbol"><AppIcon name="plus" /></span><strong>新建数据组</strong></button>
   </div>
   <DataGroupSettings v-if="!readonly" :group="editingGroup" @close="editingGroup = null" @saved="store.applyDataGroupUpdate" />
+  <RecycleBinPanel v-if="!readonly" :open="ui.recycleBinOpen" @close="ui.recycleBinOpen = false" />
 </template>
 
 <script setup>
@@ -30,6 +31,7 @@ import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppIcon from '../../components/AppIcon.vue'
 import DataGroupSettings from '../../components/DataGroupSettings.vue'
+import RecycleBinPanel from '../../components/RecycleBinPanel.vue'
 import { useKnowledgeStore } from '../../stores/knowledge'
 import { useUiStore } from '../../stores/ui'
 import { knowledgeApi } from '../../api/knowledge'

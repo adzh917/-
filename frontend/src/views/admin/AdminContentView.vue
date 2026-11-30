@@ -3,6 +3,9 @@
   <div class="page-meta">
     <div class="page-heading-copy"><span class="eyebrow">{{ currentTab?.name || '条目' }}</span><h1>{{ pageTitle }}</h1><p v-if="pageSummary" class="page-summary">{{ pageSummary }}</p><div v-if="pageTags.length" class="tag-list"><span v-for="tag in pageTags" :key="tag" class="tag">{{ tag }}</span></div></div>
     <div v-if="!editing" class="page-actions">
+      <RouterLink v-if="isPending" class="pending-pill" :to="{ name: 'admin-versions' }">
+        <AppIcon name="commit" />待审批
+      </RouterLink>
       <label class="page-option page-status-option">
         <span>标记</span>
         <select v-model="pageStatus" :disabled="statusChanging" @change="changePageStatus">
@@ -59,9 +62,11 @@ import { useRoute, useRouter } from 'vue-router'
 import Breadcrumb from '../../components/Breadcrumb.vue'
 import RichTextEditor from '../../components/RichTextEditor.vue'
 import EntryMetadataDialog from '../../components/EntryMetadataDialog.vue'
+import AppIcon from '../../components/AppIcon.vue'
 import { knowledgeApi } from '../../api/knowledge'
 import { useKnowledgeStore } from '../../stores/knowledge'
 import { useUiStore } from '../../stores/ui'
+import { useVersionStore } from '../../stores/versions'
 import { navigateInternalPageLink } from '../../utils/internalLinks'
 import { PAGE_STATUS_OPTIONS, normalizePageStatus } from '../../constants/pageStatus'
 
@@ -69,6 +74,7 @@ const route = useRoute()
 const router = useRouter()
 const store = useKnowledgeStore()
 const ui = useUiStore()
+const versions = useVersionStore()
 const contentHtml = ref('<p>加载中...</p>')
 const contentMarkdown = ref('')
 const pageSummary = ref('')
@@ -86,6 +92,7 @@ const revertingTypography = ref(false)
 const resolvedGroupId = ref('')
 const resolvedTabId = ref('')
 const pageId = computed(() => route.params.pageId)
+const isPending = computed(() => versions.isPagePending(pageId.value))
 const tabId = computed(() => route.query.tab)
 const groupId = computed(() => route.query.group)
 const currentTab = computed(() => store.nav.find((tab) => tab.id === (resolvedTabId.value || tabId.value)))
@@ -144,7 +151,7 @@ async function changePageStatus() {
   statusChanging.value = true
   try {
     await knowledgeApi.updatePageStatus(resolvedGroupId.value, pageId.value, pageStatus.value)
-    ui.toast(`条目标记已改为${PAGE_STATUS_OPTIONS.find((option) => option.value === pageStatus.value)?.label || pageStatus.value}`)
+    ui.toast(`标记已保存到草稿（${PAGE_STATUS_OPTIONS.find((option) => option.value === pageStatus.value)?.label || pageStatus.value}），待审批后发布`)
   } catch (error) {
     ui.toast(`标记修改失败：${error.message}`)
     await loadData()
@@ -165,7 +172,7 @@ async function saveContent(payload) {
     contentHtml.value = html
     contentMarkdown.value = markdown
     editing.value = false
-    ui.toast('内容已保存')
+    ui.toast('已保存到草稿，待审批后发布')
   } catch (error) {
     ui.toast(`保存失败：${error.message}`)
   }
@@ -185,7 +192,7 @@ watch([dropCap, paragraphIndent], async ([enabledDropCap, enabledIndent], [previ
     const messages = []
     if (enabledDropCap !== previousDropCap) messages.push(enabledDropCap ? '首字下沉已开启' : '首字下沉已关闭')
     if (enabledIndent !== previousIndent) messages.push(enabledIndent ? '段首缩进已开启' : '段首缩进已关闭')
-    ui.toast(`只读端：${messages.join('；')}`)
+    ui.toast(`排版已保存到草稿：${messages.join('；')}，待审批后发布`)
   } catch (error) {
     revertingTypography.value = true
     dropCap.value = previousDropCap
@@ -206,7 +213,7 @@ async function renameCurrentPage() {
   try {
     await knowledgeApi.renamePage(resolvedGroupId.value, pageId.value, title)
     pageTitle.value = title
-    ui.toast('页面已重命名')
+    ui.toast('新标题已保存到草稿，待审批后发布')
   } catch (error) {
     ui.toast(`重命名失败：${error.message}`)
   }

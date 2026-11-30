@@ -1,57 +1,87 @@
 import { getCurrentMode, getRequestDataGroupId } from '../utils/dataGroups'
 
-function withDataGroup(path) {
-  const dataGroupId = getRequestDataGroupId()
-  if (!path.startsWith('/api/')) return path
+function withDataGroup(path, view) {
+  if (!path.startsWith('/api/')) {
+    return { url: path, dataGroupId: '' }
+  }
 
   const url = new URL(path, window.location.origin)
-  if (dataGroupId && !url.searchParams.has('dataGroup')) url.searchParams.set('dataGroup', dataGroupId)
-  if (getCurrentMode() === 'readonly') url.searchParams.set('view', 'readonly')
-  return `${url.pathname}${url.search}${url.hash}`
+  const explicitDataGroup = url.searchParams.get('dataGroup') || ''
+  const dataGroupId = explicitDataGroup || getRequestDataGroupId()
+  if (dataGroupId && !explicitDataGroup) {
+    url.searchParams.set('dataGroup', dataGroupId)
+  }
+  const fallbackView = getCurrentMode() === 'readonly' ? 'readonly' : 'draft'
+  url.searchParams.set('view', view || fallbackView)
+  return {
+    url: `${url.pathname}${url.search}${url.hash}`,
+    dataGroupId
+  }
+}
+
+function requestHeaders(scope, fetchOptions) {
+  return {
+    ...(fetchOptions.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
+    ...(scope.dataGroupId ? { 'X-Data-Group': scope.dataGroupId } : {}),
+    ...(fetchOptions.headers || {})
+  }
+}
+
+function notifyVersionChange(method) {
+  if (typeof window === 'undefined') return
+  if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(String(method || 'GET').toUpperCase())) return
+  window.dispatchEvent(new CustomEvent('kb-version-changed'))
 }
 
 async function request(path, options = {}) {
-  const response = await fetch(withDataGroup(path), {
-    headers: options.body instanceof FormData ? undefined : { 'Content-Type': 'application/json' },
-    ...options
+  const { view, ...fetchOptions } = options
+  const method = String(fetchOptions.method || 'GET').toUpperCase()
+  const scope = withDataGroup(path, view)
+  const response = await fetch(scope.url, {
+    ...fetchOptions,
+    headers: requestHeaders(scope, fetchOptions)
   })
 
   const data = await response.json().catch(() => null)
   if (!response.ok) {
-    throw new Error(data?.error || `请求失败 (${response.status})`)
+    const error = new Error(data?.error || `请求失败 (${response.status})`)
+    if (data?.code) error.code = data.code
+    throw error
   }
+  notifyVersionChange(method)
   return data
 }
 
-export function get(path) {
-  return request(path)
+export function get(path, options = {}) {
+  return request(path, { ...options, method: 'GET' })
 }
 
-export function post(path, body) {
+export function post(path, body, options = {}) {
   return request(path, {
+    ...options,
     method: 'POST',
     body: body instanceof FormData ? body : JSON.stringify(body)
   })
 }
 
-export function put(path, body) {
+export function put(path, body, options = {}) {
   return request(path, {
+    ...options,
     method: 'PUT',
     body: JSON.stringify(body)
   })
 }
 
-export function del(path) {
-  return request(path, { method: 'DELETE' })
+export function del(path, options = {}) {
+  return request(path, { ...options, method: 'DELETE' })
 }
 
 export async function download(path, options = {}) {
-  const response = await fetch(withDataGroup(path), {
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(options.headers || {})
-    }
+  const { view, ...fetchOptions } = options
+  const scope = withDataGroup(path, view)
+  const response = await fetch(scope.url, {
+    ...fetchOptions,
+    headers: requestHeaders(scope, fetchOptions)
   })
 
   if (!response.ok) {

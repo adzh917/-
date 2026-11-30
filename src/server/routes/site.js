@@ -1,6 +1,6 @@
 const express = require('express');
 const { getCurrentDataGroupId, readJSON, writeJSON } = require('../storage/jsonStore');
-const { getDataGroup, updateDataGroup } = require('../storage/dataGroups');
+const { getDataGroup } = require('../storage/dataGroups');
 const { descriptionToHtml, htmlToDescription } = require('../utils/description');
 
 const router = express.Router();
@@ -18,14 +18,26 @@ router.put('/siteTitle', (req, res) => {
 
 router.get('/intro', (req, res) => {
   const group = getDataGroup(getCurrentDataGroupId());
-  res.json({ content: descriptionToHtml(group.description) });
+  const marker = readJSON('data-group.json');
+  const description = marker && typeof marker.description === 'string' ? marker.description : group.description;
+  res.json({ content: descriptionToHtml(description) });
 });
 
 router.put('/intro', async (req, res, next) => {
   if (typeof req.body?.content !== 'string') return res.status(400).json({ error: '简介必须是文本' });
   try {
     const description = await htmlToDescription(req.body.content);
-    updateDataGroup(getCurrentDataGroupId(), { description });
+    const group = getDataGroup(getCurrentDataGroupId());
+    const marker = readJSON('data-group.json') || {
+      type: 'local-knowledge-data-group',
+      version: 1,
+      id: group.id,
+      name: group.name,
+      cover: group.cover || '',
+      independent: true,
+      createdAt: group.createdAt || new Date().toISOString()
+    };
+    writeJSON('data-group.json', { ...marker, description });
     res.json({ success: true });
   } catch (error) {
     next(error);

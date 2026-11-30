@@ -123,6 +123,14 @@ function getDataGroupDir(dataGroupId) {
   return getDataGroup(dataGroupId).path;
 }
 
+function getDataGroupStoreDir(dataGroupId) {
+  return path.join(getDataGroupDir(dataGroupId), '.kb-agent');
+}
+
+function getDataGroupDraftDir(dataGroupId) {
+  return path.join(getDataGroupStoreDir(dataGroupId), 'draft');
+}
+
 function createDataGroup({ name, description = '', cover = '' } = {}) {
   const readableName = String(name || '').trim() || '新数据组';
   const stamp = new Date().toISOString().replace(/[-:TZ.]/g, '').slice(0, 14);
@@ -153,13 +161,6 @@ function getUploadDirForDataGroup(dataGroupId) {
   return path.join(getDataGroupDir(id), 'uploads');
 }
 
-function updateDataGroup(dataGroupId, metadata) {
-  const group = getDataGroup(dataGroupId);
-  if (group.id !== dataGroupId) return null;
-  writeMarker(group.path, { ...readMarker(group.path), ...metadata });
-  return getDataGroup(dataGroupId);
-}
-
 function getUploadPublicPath(dataGroupId, filename) {
   const id = resolveDataGroupId(dataGroupId);
   return id === DEFAULT_DATA_GROUP_ID ? `/uploads/${filename}` : `/uploads/${id}/${filename}`;
@@ -172,10 +173,11 @@ module.exports = {
   ensureDefaultDataGroup,
   getDataGroup,
   getDataGroupDir,
+  getDataGroupDraftDir,
+  getDataGroupStoreDir,
   getUploadDirForDataGroup,
   getUploadPublicPath,
   isSafeDataGroupId,
   listDataGroups,
-  resolveDataGroupId,
-  updateDataGroup
+  resolveDataGroupId
 };

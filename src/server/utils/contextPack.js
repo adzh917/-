@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
-const { DATA_GROUP_MARKER, getDataGroupDir, getDataGroup, resolveDataGroupId } = require('../storage/dataGroups');
-const { getCurrentDataGroupId, readJSON } = require('../storage/jsonStore');
+const { DATA_GROUP_MARKER, getDataGroup, resolveDataGroupId } = require('../storage/dataGroups');
+const { getCurrentDataDir, getCurrentDataGroupId, getCurrentView, readJSON } = require('../storage/jsonStore');
 const { descriptionToHtml } = require('./description');
 
 const DATA_FILES = [DATA_GROUP_MARKER, 'siteTitle.json', 'nav.json', 'groups.json', 'pages.json', 'pageContents.json'];
@@ -43,11 +43,18 @@ function estimateTokens(text) {
 function currentGroup() {
   const group = getDataGroup(getCurrentDataGroupId());
   const { path: dataPath, ...publicGroup } = group;
-  return publicGroup;
+  const marker = readJSON(DATA_GROUP_MARKER);
+  if (!marker) return publicGroup;
+  return {
+    ...publicGroup,
+    name: marker.name || publicGroup.name,
+    description: typeof marker.description === 'string' ? marker.description : publicGroup.description,
+    cover: typeof marker.cover === 'string' ? marker.cover : publicGroup.cover
+  };
 }
 
 function cacheKey() {
-  const dataDir = getDataGroupDir(getCurrentDataGroupId());
+  const dataDir = getCurrentDataDir();
   return DATA_FILES.map((name) => {
     const filePath = path.join(dataDir, name);
     if (!fs.existsSync(filePath)) return `${name}:missing`;
@@ -58,7 +65,7 @@ function cacheKey() {
 
 function loadSnapshot() {
   const dataGroupId = resolveDataGroupId(getCurrentDataGroupId());
-  const key = cacheKey();
+  const key = `${getCurrentView()}|${cacheKey()}`;
   const cached = cache.get(dataGroupId);
   if (cached && cached.key === key) return cached.value;
 

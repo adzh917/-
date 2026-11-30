@@ -1,0 +1,19 @@
+# 复制为 agent/dsh-mcp.patch.yml（本地文件已被 .gitignore 忽略），
+# 或把 insert 段追加到 DSH profile 的 cordis.patch.yml。
+# DSH patch 层中新增插件必须放在 insert: 下面。
+- insert:
+    - id: mcp-knowledge-base
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: kb
+        transport: stdio
+        command: node
+        args: ['D:/path/to/knowledge-base/agent/mcp-server.js']
+        env:
+          KB_BASE_URL: http://localhost:3000
+          # 替换为你希望默认打开的数据组；省略时由模型调用 groups 选择
+          KB_DATA_GROUP: data-xxxxxxxx
+          # 不设置时读取 <项目目录>/.agent-token
+          # KB_AGENT_TOKEN: <token>
+          # 提交作者显示为 agent:dsh
+          KB_AGENT_ACTOR: agent:dsh

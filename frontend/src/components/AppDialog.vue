@@ -50,7 +50,7 @@ function cancel() {
 function confirm() {
   if (dialog.value?.type === 'prompt') {
     const value = inputValue.value.trim()
-    if (!value) return
+    if (!value && !dialog.value.allowEmpty) return
     ui.closeDialog(value)
     return
   }

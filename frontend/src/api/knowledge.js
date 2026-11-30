@@ -3,7 +3,7 @@ import { del, download, get, post, put } from './http'
 export const knowledgeApi = {
   getDataGroups: () => get('/api/dataGroups'),
   createDataGroup: (payload) => post('/api/dataGroups', payload),
-  updateDataGroup: (dataGroupId, payload) => put(`/api/dataGroups/${encodeURIComponent(dataGroupId)}`, payload),
+  updateDataGroup: (dataGroupId, payload) => put(`/api/dataGroups/${encodeURIComponent(dataGroupId)}?dataGroup=${encodeURIComponent(dataGroupId)}`, payload),
   deleteDataGroup: (dataGroupId) => del(`/api/dataGroups/${encodeURIComponent(dataGroupId)}`),
 
   getSiteTitle: () => get('/api/siteTitle'),
@@ -46,8 +46,7 @@ export const knowledgeApi = {
   restoreRecycleItem: (itemId) => post(`/api/recycleBin/${encodeURIComponent(itemId)}/restore`, {}),
   purgeRecycleItem: (itemId) => del(`/api/recycleBin/${encodeURIComponent(itemId)}`),
   emptyRecycleBin: () => del('/api/recycleBin'),
-  createShareExport: (payload = {}, dataGroupId = '') => post(`/api/shareExport${dataGroupId ? `?dataGroup=${encodeURIComponent(dataGroupId)}` : ''}`, payload),
-  cleanupImages: () => post('/api/cleanup-images', {}),
+  createShareExport: (payload = {}, dataGroupId = '') => post(`/api/shareExport${dataGroupId ? `?dataGroup=${encodeURIComponent(dataGroupId)}` : ''}`, payload, { view: 'approved' }),
   uploadImage: async (file, dataGroupId = '') => {
     if (!file) throw new Error('请选择图片')
     if (file.size > 5 * 1024 * 1024) throw new Error('图片不能超过 5 MB')

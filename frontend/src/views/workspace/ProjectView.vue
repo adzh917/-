@@ -81,7 +81,7 @@ async function renameGroup() {
 }
 async function deleteGroup() {
   const group = selectedGroup.value
-  if (await ui.confirm({ title: '删除组别', message: `「${group.name}」及其全部条目将移入回收站，可恢复。`, confirmText: '移入回收站' })) await action(() => knowledgeApi.deleteSection(tabId.value, group.id))
+  if (await ui.confirm({ title: '删除组别', message: `「${group.name}」及其全部条目将从当前草稿移除；批准后才会从只读端移除，历史提交里仍可找回。`, confirmText: '从草稿删除' })) await action(() => knowledgeApi.deleteSection(tabId.value, group.id))
 }
 async function moveGroup(offset) { await action(() => knowledgeApi.reorderSections(tabId.value, moveItem(groups.value, selectedIndex.value, offset).map((group) => group.id))) }
 async function addPage() {

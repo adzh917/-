@@ -1,5 +1,5 @@
 const express = require('express');
-const { getCurrentDataGroupId } = require('../storage/jsonStore');
+const { getCurrentDataGroupId, runWithDataGroup } = require('../storage/jsonStore');
 const { getDataGroup, listDataGroups } = require('../storage/dataGroups');
 const { createShareExport } = require('../utils/shareExport');
 
@@ -12,10 +12,10 @@ router.post('/shareExport', async (req, res, next) => {
       return res.status(404).json({ error: '选择的数据组已不存在，请重新选择后导出' });
     }
     const dataGroup = getDataGroup(getCurrentDataGroupId());
-    const result = await createShareExport(dataGroup, {
+    const result = await runWithDataGroup(dataGroup.id, () => createShareExport(dataGroup, {
       outputDir: req.body?.outputDir,
       origin: `${req.protocol}://${req.get('host')}`
-    });
+    }), { view: 'approved' });
     res.status(201).json({
       success: true,
       dataGroup: {

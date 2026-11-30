@@ -10,8 +10,12 @@ const { router: uploadRoutes, serveGroupUploads, uploadErrorHandler } = require(
 const contextRoutes = require('./routes/context');
 const recycleBinRoutes = require('./routes/recycleBin');
 const shareExportRoutes = require('./routes/shareExport');
+const versionRoutes = require('./routes/versions');
+const agentRoutes = require('./agent/routes');
+const { versionCommitMiddleware } = require('./version/middleware');
 const { FRONTEND_DIST_DIR, PUBLIC_DIR, SHARED_DIR, UPLOAD_DIR } = require('./paths');
 const { runWithDataGroup } = require('./storage/jsonStore');
+const { getDataGroup, isSafeDataGroupId } = require('./storage/dataGroups');
 
 const JSON_BODY_LIMIT = process.env.JSON_BODY_LIMIT || '10mb';
 
@@ -26,12 +30,58 @@ function jsonBodyErrorHandler(err, req, res, next) {
 function apiErrorHandler(err, req, res, next) {
   if (!err) return next();
   if (!req.path.startsWith('/api')) return next(err);
-  res.status(err.status || 500).json({ error: err.message || '服务器内部错误' });
+  res.status(err.status || 500).json({
+    error: err.message || '服务器内部错误',
+    ...(err.code ? { code: err.code } : {})
+  });
+}
+
+function dataGroupFromPath(req) {
+  const match = req.path.match(/^\/dataGroups\/([^/]+)$/);
+  if (!match) return '';
+  try {
+    return decodeURIComponent(match[1]);
+  } catch {
+    return '';
+  }
+}
+
+function isContextFreeApi(req) {
+  if (req.path === '/dataGroups' && ['GET', 'POST'].includes(req.method)) return true;
+  if (req.path === '/recycleBin' || req.path.startsWith('/recycleBin/')) return true;
+  if (/^\/dataGroups\/[^/]+$/.test(req.path) && req.method === 'DELETE') return true;
+  return false;
 }
 
 function dataGroupMiddleware(req, res, next) {
-  const requestedGroup = req.query.dataGroup || req.get('X-Data-Group');
-  runWithDataGroup(requestedGroup, next);
+  // Agent Gateway validates its own explicit dataGroup after its token check.
+  if (req.path === '/agent' || req.path.startsWith('/agent/')) return next();
+
+  const pathGroup = req.method === 'PUT' ? dataGroupFromPath(req) : '';
+  const requestedGroup = String(
+    pathGroup || req.query.dataGroup || req.get('X-Data-Group') || ''
+  ).trim();
+  const requestedView = req.query.view || req.get('X-Data-View');
+  const view = requestedView === 'draft' ? 'draft' : 'approved';
+
+  if (isContextFreeApi(req)) return runWithDataGroup(undefined, next, { view });
+
+  if (!requestedGroup) {
+    return res.status(400).json({
+      error: '数据组相关请求必须显式指定 dataGroup（查询参数或 X-Data-Group）',
+      code: 'DATA_GROUP_REQUIRED'
+    });
+  }
+
+  if (!isSafeDataGroupId(requestedGroup)) {
+    return res.status(400).json({ error: 'dataGroup 格式非法', code: 'INVALID_DATA_GROUP' });
+  }
+  const group = getDataGroup(requestedGroup);
+  if (!group || group.id !== requestedGroup) {
+    return res.status(404).json({ error: '数据组不存在', code: 'UNKNOWN_DATA_GROUP' });
+  }
+
+  runWithDataGroup(requestedGroup, next, { view });
 }
 
 function createApp({ serveFrontend = true } = {}) {
@@ -42,7 +92,14 @@ function createApp({ serveFrontend = true } = {}) {
   app.use('/uploads/:dataGroupId', serveGroupUploads);
   app.use('/uploads', express.static(UPLOAD_DIR));
   app.use('/shared', express.static(SHARED_DIR));
+  app.use('/api', (req, res, next) => {
+    res.set('Cache-Control', 'no-store');
+    next();
+  });
   app.use('/api', dataGroupMiddleware);
+  app.use('/api', versionRoutes);
+  app.use('/api/agent', agentRoutes);
+  app.use('/api', versionCommitMiddleware);
   app.use('/api', dataGroupRoutes);
   app.use('/api', siteRoutes);
   app.use('/api', navRoutes);

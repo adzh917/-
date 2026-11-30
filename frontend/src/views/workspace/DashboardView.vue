@@ -67,6 +67,6 @@ async function renameProject(tab) {
   if (name?.trim()) await projectAction(() => knowledgeApi.renameTab(tab.id, name.trim()))
 }
 async function deleteProject(tab) {
-  if (await ui.confirm({ title: '删除项目', message: `「${tab.name}」及其组别、条目将移入回收站。`, confirmText: '移入回收站' })) await projectAction(() => knowledgeApi.deleteTab(tab.id))
+  if (await ui.confirm({ title: '删除项目', message: `「${tab.name}」及其组别、条目将从当前草稿移除；批准后才会从只读端移除，历史提交里仍可找回。`, confirmText: '从草稿删除' })) await projectAction(() => knowledgeApi.deleteTab(tab.id))
 }
 </script>

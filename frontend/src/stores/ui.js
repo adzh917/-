@@ -18,7 +18,7 @@ export const useUiStore = defineStore('ui', {
         this.toasts = this.toasts.filter((toast) => toast.id !== id)
       }, 2200)
     },
-    prompt({ title, placeholder, defaultValue = '', confirmText = '确定' }) {
+    prompt({ title, placeholder, defaultValue = '', confirmText = '确定', allowEmpty = false }) {
       return new Promise((resolve) => {
         this.dialog = {
           type: 'prompt',
@@ -26,6 +26,7 @@ export const useUiStore = defineStore('ui', {
           placeholder,
           defaultValue,
           confirmText,
+          allowEmpty,
           resolve
         }
       })

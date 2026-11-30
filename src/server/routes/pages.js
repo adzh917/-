@@ -3,8 +3,6 @@ const { readJSON, writeJSON, getCurrentDataGroupId } = require('../storage/jsonS
 const { pageMetadata } = require('../utils/metadata');
 const { getAllPages } = require('../utils/pageIndex');
 const { reorderByIds } = require('../utils/reorder');
-const { getDataGroup } = require('../storage/dataGroups');
-const { createRecycleItem } = require('../storage/recycleBin');
 const { normalizePage, normalizePageStatus, PAGE_STATUSES } = require('../storage/pageStatus');
 
 const router = express.Router();
@@ -19,8 +17,12 @@ router.get('/pages/:groupId', (req, res) => {
 
 router.post('/pages/:groupId', (req, res) => {
   const pages = readJSON('pages.json') || {};
+  const groups = readJSON('groups.json') || {};
   const { groupId } = req.params;
   const { id, title } = req.body;
+  if (!Object.values(groups).flat().some((group) => group.id === groupId)) {
+    return res.status(404).json({ error: '组别不存在', code: 'GROUP_NOT_FOUND' });
+  }
 
   if (!pages[groupId]) pages[groupId] = [];
   if (pages[groupId].find((page) => page.id === id)) {
@@ -106,27 +108,12 @@ router.delete('/pages/:groupId/:pageId', (req, res) => {
   const pages = readJSON('pages.json') || {};
   const { groupId, pageId } = req.params;
   const pageList = pages[groupId] || [];
-  const pageIndex = pageList.findIndex((page) => page.id === pageId);
-  if (pageIndex < 0) return res.status(404).json({ error: '条目不存在' });
-
-  const contents = readJSON('pageContents.json') || {};
-  const dataGroup = getDataGroup(req.query.dataGroup);
-  createRecycleItem({
-    type: 'page',
-    dataGroupId: dataGroup.id,
-    dataGroupName: dataGroup.name,
-    label: `条目「${pageList[pageIndex].title}」`,
-    payload: {
-      groupId,
-      page: normalizePage(pageList[pageIndex]),
-      pageIndex,
-      content: contents[pageId] || null
-    }
-  });
+  if (!pageList.some((page) => page.id === pageId)) return res.status(404).json({ error: '条目不存在' });
 
   pages[groupId] = pageList.filter((page) => page.id !== pageId);
   writeJSON('pages.json', pages);
 
+  const contents = readJSON('pageContents.json') || {};
   if (contents[pageId]) {
     delete contents[pageId];
     writeJSON('pageContents.json', contents);
@@ -139,6 +126,10 @@ router.get('/pageContent/:pageId', (req, res) => {
   const contents = readJSON('pageContents.json') || {};
   const pages = readJSON('pages.json') || {};
   const page = Object.values(pages).flat().find((item) => item.id === req.params.pageId);
+  const isIntroPage = req.params.pageId === '__intro_page__';
+  if (!isIntroPage && !page) {
+    return res.status(404).json({ error: '条目不存在或不属于当前数据组', code: 'PAGE_NOT_FOUND' });
+  }
   if (req.query.view === 'readonly' && normalizePageStatus(page?.status) === 'private') {
     return res.status(404).json({ error: '该条目未向只读端公开' });
   }
@@ -159,6 +150,10 @@ router.put('/pageContent/:pageId', (req, res) => {
   const contents = readJSON('pageContents.json') || {};
   const pages = readJSON('pages.json') || {};
   const page = Object.values(pages).flat().find((item) => item.id === req.params.pageId);
+  const isIntroPage = req.params.pageId === '__intro_page__';
+  if (!isIntroPage && !page) {
+    return res.status(404).json({ error: '条目不存在或不属于当前数据组', code: 'PAGE_NOT_FOUND' });
+  }
   if (normalizePageStatus(page?.status) === 'final') {
     return res.status(409).json({ error: '定稿条目受保护，请先改为未定稿后再编辑' });
   }

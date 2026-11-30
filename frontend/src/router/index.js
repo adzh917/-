@@ -8,6 +8,8 @@ const EntriesView = () => import('../views/workspace/EntriesView.vue')
 const ProjectView = () => import('../views/workspace/ProjectView.vue')
 const AdminContentView = () => import('../views/admin/AdminContentView.vue')
 const AdminIntroContentView = () => import('../views/admin/AdminIntroContentView.vue')
+const VersionHistoryView = () => import('../views/admin/VersionHistoryView.vue')
+const CommitDetailView = () => import('../views/admin/CommitDetailView.vue')
 const ReadonlyLayout = () => import('../views/readonly/ReadonlyLayout.vue')
 const ReadonlyLoginView = () => import('../views/readonly/ReadonlyLoginView.vue')
 const ReadonlyContentView = () => import('../views/readonly/ReadonlyContentView.vue')
@@ -127,6 +129,8 @@ const router = createRouter({
           component: ProjectView
         },
         { path: 'intro', name: 'admin-intro', component: AdminIntroContentView },
+        { path: 'versions', name: 'admin-versions', component: VersionHistoryView },
+        { path: 'versions/:commitId', name: 'admin-commit', component: CommitDetailView },
         { path: 'content/:pageId', name: 'admin-content', component: AdminContentView }
       ]
     },
@@ -178,6 +182,8 @@ router.afterEach((to) => {
     'admin-intro': '知识库',
     'admin-section': '知识库',
     'admin-content': '知识库',
+    'admin-versions': '版本与提交 · 知识库',
+    'admin-commit': '提交详情 · 知识库',
     'readonly-login': 'LIBRARY TERMINAL',
     'readonly-home': '知识库 · 终端',
     'readonly-dashboard': '仪表盘 · 阅读空间',

@@ -14,10 +14,12 @@
 <script setup>
 import { ref, watch } from 'vue'
 import { knowledgeApi } from '../api/knowledge'
+import { useUiStore } from '../stores/ui'
 import AppIcon from './AppIcon.vue'
 import ImageUpload from './ImageUpload.vue'
 const props = defineProps({ group: { type: Object, default: null } })
 const emit = defineEmits(['close', 'saved'])
+const ui = useUiStore()
 const name = ref('')
 const description = ref('')
 const cover = ref('')
@@ -37,6 +39,7 @@ async function save() {
   busy.value = true
   try {
     const result = await knowledgeApi.updateDataGroup(props.group.id, { name: name.value, description: description.value, cover: cover.value })
+    ui.toast('数据组设置已保存到草稿，待审批后发布')
     emit('saved', result.group)
     emit('close')
   } catch (failure) { error.value = failure.message } finally { busy.value = false }

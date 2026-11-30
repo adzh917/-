@@ -41,7 +41,7 @@ async function rename() {
   if (title?.trim()) await execute(() => knowledgeApi.renamePage(props.page.groupId, props.page.pageId || props.page.id, title.trim()))
 }
 async function remove() {
-  if (await ui.confirm({ title: '删除条目', message: `「${props.page.title}」将移入回收站，可恢复。`, confirmText: '移入回收站' })) await execute(() => knowledgeApi.deletePage(props.page.groupId, props.page.pageId || props.page.id))
+  if (await ui.confirm({ title: '删除条目', message: `「${props.page.title}」将从当前草稿移除；批准后才会从只读端移除，历史提交里仍可找回。`, confirmText: '从草稿删除' })) await execute(() => knowledgeApi.deletePage(props.page.groupId, props.page.pageId || props.page.id))
 }
 async function changeStatus(status) { await execute(() => knowledgeApi.updatePageStatus(props.page.groupId, props.page.pageId || props.page.id, status)) }
 </script>
