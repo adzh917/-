@@ -25,7 +25,6 @@
         <div class="auth-progress" :class="{ active: authenticating }">
           <div class="auth-progress-fill"></div>
         </div>
-        <div class="error-msg" :style="{ display: error ? 'block' : 'none' }">{{ error }}</div>
       </div>
     </div>
   </div>
@@ -33,34 +32,28 @@
 
 <script setup>
 import { ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import ReadonlyCursor from '../../components/ReadonlyCursor.vue'
 import ReadonlyLoader from '../../components/ReadonlyLoader.vue'
 import { useReadonlyStyles } from '../../composables/useReadonlyStyles'
 
 const router = useRouter()
+const route = useRoute()
 const { readonlyStylesReady } = useReadonlyStyles()
 
 const username = ref('')
 const password = ref('')
 const authenticating = ref(false)
 const fading = ref(false)
-const error = ref('')
 
 function login() {
-  if (!username.value.trim() || !password.value.trim()) {
-    error.value = '// 账号或密码为空，但仍然可以登录'
-    window.setTimeout(() => {
-      error.value = ''
-    }, 3000)
-  }
-
   authenticating.value = true
   window.setTimeout(() => {
     sessionStorage.setItem('readonly_auth', '1')
     fading.value = true
     window.setTimeout(() => {
-      router.push({ name: 'readonly-home' })
+      const redirect = route.query.redirect
+      router.push(typeof redirect === 'string' && redirect.startsWith('/readonly/') && !redirect.startsWith('/readonly/login') ? redirect : { name: 'readonly-home' })
     }, 600)
   }, 2200)
 }

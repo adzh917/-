@@ -18,6 +18,7 @@
   <article
     v-if="!editing"
     class="page-content"
+    :class="{ 'has-drop-cap': dropCap, 'has-paragraph-indent': paragraphIndent }"
     v-html="contentHtml"
     @click="handleContentClick"
   ></article>

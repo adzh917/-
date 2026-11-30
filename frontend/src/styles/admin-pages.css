@@ -657,85 +657,6 @@
   max-width: 100%;
 }
 
-.conflict-warning {
-  margin: 0.8rem 0;
-  padding: 0.5rem 1rem;
-  background: #fff3cd;
-  border: 1px solid #ffc107;
-  border-radius: 4px;
-  color: #664d03;
-  font-size: 0.9rem;
-}
-
-.conflict-warning a {
-  font-weight: 600;
-  color: var(--accent);
-  text-decoration: underline;
-}
-
-.number-floating-btn {
-  position: fixed;
-  bottom: 20px;
-  right: 20px;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: var(--accent);
-  color: #fff;
-  font-size: 1.4rem;
-  border: none;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
-  cursor: pointer;
-  z-index: 1000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.number-floating-btn:hover {
-  background: var(--accent-hover);
-}
-
-.number-panel {
-  position: fixed;
-  bottom: 80px;
-  right: 20px;
-  width: 360px;
-  max-height: 70vh;
-  background: var(--surface, #fff);
-  border: 1px solid var(--border, #e0e0e0);
-  border-radius: 8px;
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12);
-  z-index: 999;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-
-.number-panel-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0.7rem 1rem;
-  border-bottom: 1px solid var(--border);
-  font-weight: 600;
-}
-
-.number-panel-body {
-  overflow-y: auto;
-  flex: 1;
-}
-
-.number-conflict-item {
-  padding: 0.6rem 1rem;
-  border-bottom: 1px solid var(--border-light);
-  background: #fff0f0;
-}
-
-.number-conflict-title {
-  font-weight: 600;
-  color: var(--danger);
-}
 
 .internal-link-list {
   max-height: 400px;
@@ -754,4 +675,70 @@
 .internal-link-group {
   color: var(--text-tertiary);
   font-size: 0.8rem;
+}
+
+
+.modal-enter-active,
+.modal-leave-active {
+  transition: opacity .24s ease;
+}
+
+.modal-enter-from,
+.modal-leave-to {
+  opacity: 0;
+}
+
+.modal-enter-active .modal,
+.modal-enter-active .recycle-bin-dialog,
+.modal-enter-active .context-export-dialog,
+.modal-enter-active .share-export-dialog,
+.modal-leave-active .modal,
+.modal-leave-active .recycle-bin-dialog,
+.modal-leave-active .context-export-dialog,
+.modal-leave-active .share-export-dialog {
+  transition: transform .28s cubic-bezier(.2, .75, .25, 1), opacity .24s ease;
+}
+
+.modal-enter-from .modal,
+.modal-enter-from .recycle-bin-dialog,
+.modal-enter-from .context-export-dialog,
+.modal-enter-from .share-export-dialog,
+.modal-leave-to .modal,
+.modal-leave-to .recycle-bin-dialog,
+.modal-leave-to .context-export-dialog,
+.modal-leave-to .share-export-dialog {
+  opacity: 0;
+  transform: translateY(14px) scale(.98);
+}
+
+#toastContainer {
+  pointer-events: none;
+}
+
+.toast {
+  animation: none;
+}
+
+.toast-enter-active,
+.toast-leave-active {
+  transition: opacity .22s ease, transform .22s ease;
+}
+
+.toast-enter-from,
+.toast-leave-to {
+  opacity: 0;
+  transform: translateY(10px) scale(.96);
+}
+
+.toast-move {
+  transition: transform .22s ease;
+}
+
+.recycle-bin-item {
+  transition: background-color .2s ease, padding-left .2s ease;
+}
+
+.recycle-bin-item:hover {
+  padding-left: 8px;
+  background: linear-gradient(90deg, rgba(107, 201, 178, .06), transparent);
 }

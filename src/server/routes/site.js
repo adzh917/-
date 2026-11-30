@@ -1,5 +1,7 @@
 const express = require('express');
-const { readJSON, writeJSON } = require('../storage/jsonStore');
+const { getCurrentDataGroupId, readJSON, writeJSON } = require('../storage/jsonStore');
+const { getDataGroup, updateDataGroup } = require('../storage/dataGroups');
+const { descriptionToHtml, htmlToDescription } = require('../utils/description');
 
 const router = express.Router();
 
@@ -15,13 +17,19 @@ router.put('/siteTitle', (req, res) => {
 });
 
 router.get('/intro', (req, res) => {
-  res.json(readJSON('intro.json') || { content: '<p>欢迎来到知识库。</p>' });
+  const group = getDataGroup(getCurrentDataGroupId());
+  res.json({ content: descriptionToHtml(group.description) });
 });
 
-router.put('/intro', (req, res) => {
-  const { content } = req.body;
-  writeJSON('intro.json', { content });
-  res.json({ success: true });
+router.put('/intro', async (req, res, next) => {
+  if (typeof req.body?.content !== 'string') return res.status(400).json({ error: '简介必须是文本' });
+  try {
+    const description = await htmlToDescription(req.body.content);
+    updateDataGroup(getCurrentDataGroupId(), { description });
+    res.json({ success: true });
+  } catch (error) {
+    next(error);
+  }
 });
 
 router.get('/siteAppearance', (req, res) => {

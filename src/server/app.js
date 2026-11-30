@@ -7,7 +7,6 @@ const sectionRoutes = require('./routes/sections');
 const pageRoutes = require('./routes/pages');
 const dataGroupRoutes = require('./routes/dataGroups');
 const { router: uploadRoutes, serveGroupUploads, uploadErrorHandler } = require('./routes/upload');
-const numberRoutes = require('./routes/numbers');
 const contextRoutes = require('./routes/context');
 const recycleBinRoutes = require('./routes/recycleBin');
 const shareExportRoutes = require('./routes/shareExport');
@@ -50,7 +49,6 @@ function createApp({ serveFrontend = true } = {}) {
   app.use('/api', sectionRoutes);
   app.use('/api', pageRoutes);
   app.use('/api', uploadRoutes);
-  app.use('/api', numberRoutes);
   app.use('/api', contextRoutes);
   app.use('/api', recycleBinRoutes);
   app.use('/api', shareExportRoutes);

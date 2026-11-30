@@ -1,11 +1,11 @@
 <template>
   <Teleport to="body">
-    <div v-if="open" class="context-export-overlay" @click.self="close">
+    <Transition name="modal">
+      <div v-if="open" class="context-export-overlay" @click.self="close">
       <section class="context-export-dialog" role="dialog" aria-modal="true" aria-labelledby="context-export-title">
       <div class="context-export-head">
         <div>
-          <h2 id="context-export-title">导出序列化上下文</h2>
-          <p class="context-export-subtitle">选择当前数据组中要批量导出的条目。</p>
+          <h2 id="context-export-title">导出上下文</h2>
         </div>
         <button class="btn btn-icon" type="button" title="关闭" aria-label="关闭" @click="close">×</button>
       </div>
@@ -68,7 +68,8 @@
         </div>
       </template>
       </section>
-    </div>
+      </div>
+    </Transition>
   </Teleport>
 </template>
 

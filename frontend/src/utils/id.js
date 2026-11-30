@@ -13,8 +13,3 @@ export function generateSlug(text) {
 export function generateId() {
   return `id-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
 }
-
-export function extractNumberFromContent(html) {
-  const match = html.match(/([A-Z]{3}-[A-Z]{2}-\d{3,}\.\d+)/)
-  return match ? match[0] : null
-}

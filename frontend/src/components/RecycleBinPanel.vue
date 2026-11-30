@@ -1,36 +1,38 @@
 <template>
   <Teleport to="body">
-  <div v-if="open" class="recycle-bin-overlay" @click.self="$emit('close')">
-    <section class="recycle-bin-dialog" role="dialog" aria-modal="true" aria-labelledby="recycle-bin-title">
-      <div class="recycle-bin-header">
-        <div>
-          <h2 id="recycle-bin-title">回收站</h2>
-          <p>删除内容会先进入这里；只有手动清理后才会永久删除。</p>
-        </div>
-        <button class="btn btn-sm" type="button" aria-label="关闭回收站" @click="$emit('close')">×</button>
-      </div>
-
-      <div v-if="loading" class="recycle-bin-empty">正在读取回收站…</div>
-      <div v-else-if="items.length === 0" class="recycle-bin-empty">回收站为空</div>
-      <div v-else class="recycle-bin-list">
-        <article v-for="item in items" :key="item.id" class="recycle-bin-item">
-          <div class="recycle-bin-item-main">
-            <strong>{{ item.label }}</strong>
-            <span>{{ itemType(item.type) }} · {{ item.dataGroupName }} · {{ formatDate(item.createdAt) }}</span>
+    <Transition name="modal">
+      <div v-if="open" class="recycle-bin-overlay" @click.self="$emit('close')">
+        <section class="recycle-bin-dialog" role="dialog" aria-modal="true" aria-labelledby="recycle-bin-title">
+          <div class="recycle-bin-header">
+            <div>
+              <h2 id="recycle-bin-title">回收站</h2>
+              <p>删除内容会先进入这里；只有手动清理后才会永久删除。</p>
+            </div>
+            <button class="btn btn-sm" type="button" aria-label="关闭回收站" @click="$emit('close')">×</button>
           </div>
-          <div class="recycle-bin-item-actions">
-            <button class="btn btn-sm btn-primary" type="button" :disabled="busyId === item.id" @click="restore(item)">恢复</button>
-            <button class="btn btn-sm btn-danger" type="button" :disabled="busyId === item.id" @click="purge(item)">永久删除</button>
-          </div>
-        </article>
-      </div>
 
-      <div class="recycle-bin-footer">
-        <span>{{ items.length }} 项待处理</span>
-        <button class="btn btn-sm btn-danger" type="button" :disabled="loading || items.length === 0 || busyId === 'all'" @click="empty">清空回收站</button>
+          <div v-if="loading" class="recycle-bin-empty">正在读取回收站…</div>
+          <div v-else-if="items.length === 0" class="recycle-bin-empty">回收站为空</div>
+          <div v-else class="recycle-bin-list">
+            <article v-for="item in items" :key="item.id" class="recycle-bin-item">
+              <div class="recycle-bin-item-main">
+                <strong>{{ item.label }}</strong>
+                <span>{{ itemType(item.type) }} · {{ item.dataGroupName }} · {{ formatDate(item.createdAt) }}</span>
+              </div>
+              <div class="recycle-bin-item-actions">
+                <button class="btn btn-sm btn-primary" type="button" :disabled="busyId === item.id" @click="restore(item)">恢复</button>
+                <button class="btn btn-sm btn-danger" type="button" :disabled="busyId === item.id" @click="purge(item)">永久删除</button>
+              </div>
+            </article>
+          </div>
+
+          <div class="recycle-bin-footer">
+            <span>{{ items.length }} 项待处理</span>
+            <button class="btn btn-sm btn-danger" type="button" :disabled="loading || items.length === 0 || busyId === 'all'" @click="empty">清空回收站</button>
+          </div>
+        </section>
       </div>
-    </section>
-  </div>
+    </Transition>
   </Teleport>
 </template>
 
@@ -86,11 +88,9 @@ async function restore(item) {
   busyId.value = item.id
   try {
     await knowledgeApi.restoreRecycleItem(item.id)
-    if (item.type === 'dataGroup') {
-      window.dispatchEvent(new CustomEvent(DATA_GROUP_CHANGED_EVENT, {
-        detail: { mode: 'admin', dataGroupId: item.dataGroupId }
-      }))
-    }
+    window.dispatchEvent(new CustomEvent(DATA_GROUP_CHANGED_EVENT, {
+      detail: { mode: 'admin', dataGroupId: item.dataGroupId, itemType: item.type }
+    }))
     ui.toast(`已恢复：${item.label}`)
     await load()
   } catch (error) {

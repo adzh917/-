@@ -5,6 +5,7 @@ const { ROOT_DIR, UPLOAD_DIR } = require('../paths');
 const { getUploadDirForDataGroup } = require('../storage/dataGroups');
 const { getCurrentDataGroupId, readJSON } = require('../storage/jsonStore');
 const { normalizePage } = require('../storage/pageStatus');
+const { descriptionToHtml } = require('./description');
 
 const FRONTEND_DIR = path.resolve(__dirname, '../../../frontend');
 const INTRO_PAGE_ID = '__intro_page__';
@@ -17,7 +18,6 @@ async function createShareExport(dataGroup, { outputDir = '', origin = '' } = {}
   const groups = readJSON('groups.json') || {};
   const pages = readJSON('pages.json') || {};
   const contents = readJSON('pageContents.json') || {};
-  const intro = readJSON('intro.json') || {};
   const siteTitle = (readJSON('siteTitle.json') || {}).title || dataGroup.name;
   const appearance = readJSON('siteAppearance.json') || {};
   const files = new Map();
@@ -43,6 +43,7 @@ async function createShareExport(dataGroup, { outputDir = '', origin = '' } = {}
   const logoName = appearance.useSpecialLogo === true ? 'special-logo.svg' : 'logo.svg';
   files.set(`assets/${logoName}`, fs.readFileSync(path.join(FRONTEND_DIR, 'public', 'readonly', logoName)));
   files.set('assets/readonly.css', fs.readFileSync(path.join(FRONTEND_DIR, 'src', 'styles', 'readonly.css')));
+  files.set('assets/workspace.css', fs.readFileSync(path.join(FRONTEND_DIR, 'src', 'styles', 'workspace.css')));
   files.set('assets/reading.js', fs.readFileSync(path.join(FRONTEND_DIR, 'src', 'utils', 'staticReading.js')));
 
   const copyResource = (value, fromFile) => {
@@ -113,6 +114,7 @@ async function createShareExport(dataGroup, { outputDir = '', origin = '' } = {}
     return serialize(fragment);
   };
 
+  const groupCover = dataGroup.cover ? copyResource(dataGroup.cover, 'index.html') : '';
   const link = (fromFile, target, title) => `<a href="${relativeHref(fromFile, target)}">${escapeHtml(title)}</a>`;
   const breadcrumb = (fromFile, title, tab) => `<div class="breadcrumb">${link(fromFile, 'index.html', '首页')}${tab ? `<span class="sep">/</span>${link(fromFile, tabPaths.get(tab.id), tab.name)}` : ''}<span class="sep">/</span><strong>${escapeHtml(title)}</strong></div>`;
   const shell = (filename, title, body) => `<!doctype html>
@@ -122,12 +124,13 @@ async function createShareExport(dataGroup, { outputDir = '', origin = '' } = {}
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${escapeHtml(title)} · ${escapeHtml(siteTitle)}</title>
   <link rel="stylesheet" href="${relativeHref(filename, 'assets/readonly.css')}">
+  <link rel="stylesheet" href="${relativeHref(filename, 'assets/workspace.css')}">
   <script defer src="${relativeHref(filename, 'assets/reading.js')}"></script>
 </head>
 <body>
-  <div class="readonly-app">
-    <div class="data-group-selector"><label class="data-group-field"><span>数据组</span><select aria-label="分享的数据组" disabled><option>${escapeHtml(dataGroup.name)}</option></select></label></div>
-    ${body}
+  <div class="readonly-app knowledge-workspace is-library">
+    <div class="workspace-topbar"><a class="brand-link" href="${relativeHref(filename, 'index.html')}">▣ <span>${escapeHtml(siteTitle)}<span class="brand-caption"> / 阅读空间</span></span></a><span class="mode-badge"><span class="status-dot"></span>只读模式</span></div>
+    <main class="workspace-main library-main">${body}</main>
   </div>
 </body>
 </html>`;
@@ -137,15 +140,19 @@ async function createShareExport(dataGroup, { outputDir = '', origin = '' } = {}
       <a class="logo-link" href="./intro.html" aria-label="介绍页"><img src="./assets/${logoName}" alt="书本标志" class="logo-icon" width="100" height="100"></a>
       <div><h1>${escapeHtml(siteTitle)}</h1><div class="subtitle">LIBRARY TERMINAL</div></div>
     </header>
-    <div class="intro-card intro-reveal">${prepareContent(intro.content || '<p>欢迎访问终端。</p>', 'index.html')}</div>
+    ${groupCover ? `<div class="page-reference-image"><img src="${groupCover}" alt="数据组封面"></div>` : ''}
+    <div class="intro-card intro-reveal">${descriptionToHtml(dataGroup.description) || '<p>暂无简介</p>'}</div>
     <div class="tabs-grid">${tabs.map((tab, index) => `<a class="tab-card intro-reveal" style="animation-delay:${index * 0.05}s" href="${relativeHref('index.html', tabPaths.get(tab.id))}">${escapeHtml(tab.name)}</a>`).join('') || '<div class="empty-state">暂无项目</div>'}</div>
   </div>`));
 
   const renderPage = (filename, title, content, tab, incomplete = false, final = false) => {
     const themeClass = incomplete ? ' readonly-incomplete-theme' : (final ? ' readonly-final-theme' : '');
+    const cover = content.cover ? copyResource(content.cover, filename) : '';
+    const tags = Array.isArray(content.tags) ? content.tags.filter(Boolean).map((tag) => `<span class="tag">${escapeHtml(tag)}</span>`).join('') : '';
     const body = `<div class="container${themeClass}">
       ${breadcrumb(filename, title, tab)}
-      <h1 class="page-title">${escapeHtml(title)}</h1>
+      <div class="readonly-entry-heading"><div><h1 class="page-title">${escapeHtml(title)}</h1>${content.summary ? `<p class="page-summary">${escapeHtml(content.summary)}</p>` : ''}${tags ? `<div class="tag-list">${tags}</div>` : ''}</div></div>
+      ${cover ? `<div class="page-reference-image"><img src="${cover}" alt="条目封面"></div>` : ''}
       <div class="page-content intro-reveal${content.dropCap === false ? '' : ' has-drop-cap'}${content.paragraphIndent === false ? '' : ' has-paragraph-indent'}">${prepareContent(content.content || '<p>暂无内容</p>', filename)}</div>
     </div>`;
     files.set(filename, shell(filename, title, body));

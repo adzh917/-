@@ -1,7 +1,7 @@
 <template>
   <Breadcrumb :items="breadcrumbItems" />
   <div class="page-meta">
-    <h1>{{ pageTitle }}</h1>
+    <div class="page-heading-copy"><span class="eyebrow">{{ currentTab?.name || '条目' }}</span><h1>{{ pageTitle }}</h1><p v-if="pageSummary" class="page-summary">{{ pageSummary }}</p><div v-if="pageTags.length" class="tag-list"><span v-for="tag in pageTags" :key="tag" class="tag">{{ tag }}</span></div></div>
     <div v-if="!editing" class="page-actions">
       <label class="page-option page-status-option">
         <span>标记</span>
@@ -19,29 +19,22 @@
           <span>段首缩进</span>
         </label>
         <button class="btn btn-sm" type="button" title="重命名此页面" @click="renameCurrentPage">重命名</button>
+        <button class="btn btn-sm" type="button" title="编辑条目资料" @click="metadataOpen = true">资料</button>
         <button class="btn btn-sm" type="button" title="编辑正文" @click="enterEditMode">编辑</button>
       </template>
       <span v-else class="page-lock-badge">定稿保护</span>
     </div>
   </div>
 
+  <div v-if="pageCover" class="page-reference-image"><img :src="pageCover" alt="条目封面"></div>
+
   <p v-if="!editing && pageStatus === 'final'" class="page-protection-note">此条目已定稿，正文编辑已锁定。将标记改为“未定稿”后才能继续编辑。</p>
 
-  <div v-if="conflicts.length > 0" class="conflict-warning">
-    编号冲突：其他页面也使用了此编号：
-    <RouterLink
-      v-for="(page, index) in conflicts"
-      :key="page.pageId"
-      :to="{ name: 'admin-content', params: { pageId: page.pageId } }"
-      target="_blank"
-    >
-      {{ page.title }}{{ index < conflicts.length - 1 ? '、' : '' }}
-    </RouterLink>
-  </div>
 
   <article
     v-if="!editing"
     class="page-content"
+    :class="{ 'has-drop-cap': dropCap, 'has-paragraph-indent': paragraphIndent }"
     v-html="contentHtml"
     @click="handleContentClick"
   ></article>
@@ -52,19 +45,23 @@
     @save="saveContent"
     @cancel="cancelEdit"
   />
-  <NumberConflictPanel ref="numberPanelRef" />
+  <EntryMetadataDialog
+    v-if="metadataOpen"
+    :page="{ id: pageId, pageId, groupId: resolvedGroupId, title: pageTitle, summary: pageSummary, cover: pageCover, tags: pageTags }"
+    @close="metadataOpen = false"
+    @saved="metadataOpen = false; loadData()"
+  />
 </template>
 
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Breadcrumb from '../../components/Breadcrumb.vue'
-import NumberConflictPanel from '../../components/NumberConflictPanel.vue'
 import RichTextEditor from '../../components/RichTextEditor.vue'
+import EntryMetadataDialog from '../../components/EntryMetadataDialog.vue'
 import { knowledgeApi } from '../../api/knowledge'
 import { useKnowledgeStore } from '../../stores/knowledge'
 import { useUiStore } from '../../stores/ui'
-import { extractNumberFromContent } from '../../utils/id'
 import { navigateInternalPageLink } from '../../utils/internalLinks'
 import { PAGE_STATUS_OPTIONS, normalizePageStatus } from '../../constants/pageStatus'
 
@@ -74,6 +71,10 @@ const store = useKnowledgeStore()
 const ui = useUiStore()
 const contentHtml = ref('<p>加载中...</p>')
 const contentMarkdown = ref('')
+const pageSummary = ref('')
+const pageCover = ref('')
+const pageTags = ref([])
+const metadataOpen = ref(false)
 const pageTitle = ref('页面')
 const dropCap = ref(true)
 const paragraphIndent = ref(true)
@@ -82,8 +83,6 @@ const editing = ref(false)
 const loadingPage = ref(false)
 const statusChanging = ref(false)
 const revertingTypography = ref(false)
-const conflicts = ref([])
-const numberPanelRef = ref(null)
 const resolvedGroupId = ref('')
 const resolvedTabId = ref('')
 const pageId = computed(() => route.params.pageId)
@@ -103,6 +102,9 @@ async function loadData() {
     const contentData = await knowledgeApi.getPageContent(pageId.value)
     contentHtml.value = contentData.content || '<p>暂无内容</p>'
     contentMarkdown.value = contentData.markdown || ''
+    pageSummary.value = contentData.summary || ''
+    pageCover.value = contentData.cover || ''
+    pageTags.value = contentData.tags || []
     dropCap.value = contentData.dropCap !== false
     paragraphIndent.value = contentData.paragraphIndent !== false
     pageStatus.value = normalizePageStatus(contentData.status)
@@ -124,7 +126,6 @@ async function loadData() {
       pageTitle.value = page?.title || '页面'
     }
 
-    await updateConflictWarning()
   } finally {
     loadingPage.value = false
   }
@@ -165,8 +166,6 @@ async function saveContent(payload) {
     contentMarkdown.value = markdown
     editing.value = false
     ui.toast('内容已保存')
-    await updateConflictWarning()
-    await numberPanelRef.value?.refresh?.()
   } catch (error) {
     ui.toast(`保存失败：${error.message}`)
   }
@@ -213,18 +212,6 @@ async function renameCurrentPage() {
   }
 }
 
-async function updateConflictWarning() {
-  const num = extractNumberFromContent(contentHtml.value)
-  if (!num) {
-    conflicts.value = []
-    return
-  }
-  const all = await knowledgeApi.getNumbers()
-  const pages = all[num]
-  conflicts.value = pages && pages.length > 1
-    ? pages.filter((page) => page.pageId !== pageId.value)
-    : []
-}
 
 async function handleContentClick(event) {
   await navigateInternalPageLink(event, router, 'admin')

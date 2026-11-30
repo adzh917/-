@@ -1,5 +1,6 @@
 const express = require('express');
-const { readJSON, writeJSON } = require('../storage/jsonStore');
+const { readJSON, writeJSON, getCurrentDataGroupId } = require('../storage/jsonStore');
+const { pageMetadata } = require('../utils/metadata');
 const { getAllPages } = require('../utils/pageIndex');
 const { reorderByIds } = require('../utils/reorder');
 const { getDataGroup } = require('../storage/dataGroups');
@@ -26,7 +27,7 @@ router.post('/pages/:groupId', (req, res) => {
     return res.status(400).json({ error: 'Page ID already exists' });
   }
 
-  pages[groupId].push({ id, title, status: 'draft' });
+  pages[groupId].push({ id, title, status: 'draft', ...pageMetadata(req.body, getCurrentDataGroupId()), createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
   writeJSON('pages.json', pages);
 
   const contents = readJSON('pageContents.json') || {};
@@ -68,7 +69,9 @@ router.put('/pages/:groupId/:pageId', (req, res) => {
   const page = pages[groupId].find((item) => item.id === pageId);
   if (!page) return res.status(404).json({ error: 'Page does not exist' });
 
+  if (normalizePageStatus(page.status) === 'final') return res.status(409).json({ error: '定稿条目受保护，请先改为未定稿' });
   page.title = title;
+  page.updatedAt = new Date().toISOString();
   writeJSON('pages.json', pages);
   res.json({ success: true });
 });
@@ -84,8 +87,19 @@ router.put('/pages/:groupId/:pageId/status', (req, res) => {
   if (!page) return res.status(404).json({ error: '条目不存在' });
 
   page.status = status;
+  page.updatedAt = new Date().toISOString();
   writeJSON('pages.json', pages);
   res.json({ success: true, status });
+});
+
+router.put('/pages/:groupId/:pageId/meta', (req, res) => {
+  const pages = readJSON('pages.json') || {};
+  const page = (pages[req.params.groupId] || []).find((item) => item.id === req.params.pageId);
+  if (!page) return res.status(404).json({ error: '条目不存在' });
+  if (normalizePageStatus(page.status) === 'final') return res.status(409).json({ error: '定稿条目受保护，请先改为未定稿' });
+  Object.assign(page, pageMetadata(req.body, getCurrentDataGroupId()), { updatedAt: new Date().toISOString() });
+  writeJSON('pages.json', pages);
+  res.json({ success: true, page: normalizePage(page) });
 });
 
 router.delete('/pages/:groupId/:pageId', (req, res) => {
@@ -131,6 +145,10 @@ router.get('/pageContent/:pageId', (req, res) => {
   const pageContent = contents[req.params.pageId] || { content: '<p>Empty</p>' };
   res.json({
     ...pageContent,
+    title: page?.title || '',
+    summary: page?.summary || '',
+    cover: page?.cover || '',
+    tags: Array.isArray(page?.tags) ? page.tags : [],
     status: normalizePageStatus(page?.status),
     dropCap: pageContent.dropCap !== false,
     paragraphIndent: pageContent.paragraphIndent !== false
@@ -152,6 +170,10 @@ router.put('/pageContent/:pageId', (req, res) => {
     dropCap: req.body.dropCap !== undefined ? req.body.dropCap !== false : previous.dropCap !== false,
     paragraphIndent: req.body.paragraphIndent !== undefined ? req.body.paragraphIndent !== false : previous.paragraphIndent !== false
   };
+  if (page) {
+    page.updatedAt = new Date().toISOString();
+    writeJSON('pages.json', pages);
+  }
   writeJSON('pageContents.json', contents);
   res.json({ success: true });
 });

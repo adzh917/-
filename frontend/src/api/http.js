@@ -2,10 +2,10 @@ import { getCurrentMode, getRequestDataGroupId } from '../utils/dataGroups'
 
 function withDataGroup(path) {
   const dataGroupId = getRequestDataGroupId()
-  if (!dataGroupId || !path.startsWith('/api/')) return path
+  if (!path.startsWith('/api/')) return path
 
   const url = new URL(path, window.location.origin)
-  if (!url.searchParams.has('dataGroup')) url.searchParams.set('dataGroup', dataGroupId)
+  if (dataGroupId && !url.searchParams.has('dataGroup')) url.searchParams.set('dataGroup', dataGroupId)
   if (getCurrentMode() === 'readonly') url.searchParams.set('view', 'readonly')
   return `${url.pathname}${url.search}${url.hash}`
 }

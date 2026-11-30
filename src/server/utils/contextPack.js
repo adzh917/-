@@ -1,9 +1,10 @@
 const fs = require('fs');
 const path = require('path');
-const { getDataGroupDir, getDataGroup, resolveDataGroupId } = require('../storage/dataGroups');
+const { DATA_GROUP_MARKER, getDataGroupDir, getDataGroup, resolveDataGroupId } = require('../storage/dataGroups');
 const { getCurrentDataGroupId, readJSON } = require('../storage/jsonStore');
+const { descriptionToHtml } = require('./description');
 
-const DATA_FILES = ['siteTitle.json', 'intro.json', 'nav.json', 'groups.json', 'pages.json', 'pageContents.json'];
+const DATA_FILES = [DATA_GROUP_MARKER, 'siteTitle.json', 'nav.json', 'groups.json', 'pages.json', 'pageContents.json'];
 
 const cache = new Map();
 
@@ -62,7 +63,7 @@ function loadSnapshot() {
   if (cached && cached.key === key) return cached.value;
 
   const siteTitle = readJSON('siteTitle.json') || { title: '知识库' };
-  const intro = readJSON('intro.json') || { content: '' };
+  const dataGroup = currentGroup();
   const nav = readJSON('nav.json') || [];
   const groups = readJSON('groups.json') || {};
   const pages = readJSON('pages.json') || {};
@@ -98,10 +99,10 @@ function loadSnapshot() {
   }
 
   const value = {
-    dataGroup: currentGroup(),
+    dataGroup,
     siteTitle: siteTitle.title || '知识库',
-    introHtml: intro.content || '',
-    introText: cleanText(htmlToText(intro.content || '')),
+    introHtml: descriptionToHtml(dataGroup.description),
+    introText: cleanText(dataGroup.description),
     stats: {
       tabs: nav.length,
       groups: Object.values(groups).reduce((total, list) => total + list.length, 0),

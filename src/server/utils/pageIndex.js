@@ -4,6 +4,7 @@ const { normalizePage } = require('../storage/pageStatus');
 function getAllPages({ includePrivate = true } = {}) {
   const groups = readJSON('groups.json') || {};
   const pagesData = readJSON('pages.json') || {};
+  const nav = readJSON('nav.json') || [];
   const result = [];
 
   for (const tabId in groups) {
@@ -14,11 +15,17 @@ function getAllPages({ includePrivate = true } = {}) {
         if (!includePrivate && page.status === 'private') continue;
         result.push({
           tabId,
+          tabName: nav.find((tab) => tab.id === tabId)?.name || '',
           groupId: group.id,
           groupName: group.name,
           pageId: page.id,
           title: page.title,
-          status: page.status
+          status: page.status,
+          summary: page.summary || '',
+          cover: page.cover || '',
+          tags: Array.isArray(page.tags) ? page.tags : [],
+          createdAt: page.createdAt || null,
+          updatedAt: page.updatedAt || null
         });
       }
     }
@@ -39,7 +46,23 @@ function getPageTitleMap() {
   return map;
 }
 
+function getCollectionSummary({ includePrivate = true } = {}) {
+  const nav = readJSON('nav.json') || [];
+  const groups = readJSON('groups.json') || {};
+  const pages = getAllPages({ includePrivate });
+  return {
+    projects: nav.length,
+    sections: nav.reduce((total, tab) => total + (groups[tab.id] || []).length, 0),
+    entries: pages.length,
+    final: pages.filter((page) => page.status === 'final').length,
+    incomplete: pages.filter((page) => page.status === 'incomplete').length,
+    private: pages.filter((page) => page.status === 'private').length,
+    updatedAt: pages.map((page) => page.updatedAt).filter(Boolean).sort().at(-1) || null
+  };
+}
+
 module.exports = {
   getAllPages,
+  getCollectionSummary,
   getPageTitleMap
 };

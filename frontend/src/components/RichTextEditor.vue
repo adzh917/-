@@ -2,8 +2,8 @@
   <div class="editor-container active">
     <div class="editor-toolbar-wrapper">
       <div class="toolbar-buttons">
-        <button class="btn btn-sm btn-primary" type="button" @click="emitSave">保存</button>
-        <button class="btn btn-sm" type="button" @click="$emit('cancel')">取消</button>
+        <button class="btn btn-sm btn-primary" type="button" :disabled="imageUploading" @click="emitSave">保存</button>
+        <button class="btn btn-sm" type="button" :disabled="imageUploading" @click="$emit('cancel')">取消</button>
       </div>
       <div class="markdown-toolbar">
         <button class="btn btn-sm" type="button" @mousedown.prevent @click="wrapSelection('**', '**')">加粗</button>
@@ -23,7 +23,7 @@
         <button class="btn btn-sm" type="button" @mousedown.prevent @click="alignSelection('right')">右对齐</button>
         <button class="btn btn-sm" type="button" @mousedown.prevent @click="insertCodeBlock">代码块</button>
         <button class="btn btn-sm" type="button" @mousedown.prevent @click="linkDialogOpen = true">内部链接</button>
-        <button class="btn btn-sm" type="button" @mousedown.prevent @click="imageHandler">上传图片</button>
+        <button class="btn btn-sm" type="button" :disabled="imageUploading" @mousedown.prevent @click="imageHandler">{{ imageUploading ? '上传中…' : '上传图片' }}</button>
       </div>
     </div>
 
@@ -52,6 +52,7 @@ import { knowledgeApi } from '../api/knowledge'
 import { useUiStore } from '../stores/ui'
 import { createInternalPageHref, normalizeInternalLinks } from '../utils/internalLinks'
 import { enableTableCellBreaks } from '../utils/markdownTableBreaks'
+import { getRequestDataGroupId } from '../utils/dataGroups'
 import InternalLinkDialog from './InternalLinkDialog.vue'
 
 const props = defineProps({
@@ -70,6 +71,7 @@ const ui = useUiStore()
 const editorInput = ref(null)
 const linkDialogOpen = ref(false)
 const markdownText = ref('')
+const imageUploading = ref(false)
 
 const markdown = new MarkdownIt({
   html: false,
@@ -352,15 +354,21 @@ function alignSelection(align) {
 }
 
 async function imageHandler() {
+  if (imageUploading.value) return
+  const dataGroupId = getRequestDataGroupId()
   const input = document.createElement('input')
   input.type = 'file'
-  input.accept = 'image/*'
-  input.click()
+  input.accept = 'image/png,image/jpeg,image/webp,image/gif,image/avif'
   input.onchange = async () => {
     const file = input.files?.[0]
     if (!file) return
+    imageUploading.value = true
     try {
-      const data = await knowledgeApi.uploadImage(file)
+      const data = await knowledgeApi.uploadImage(file, dataGroupId)
+      if (getRequestDataGroupId() !== dataGroupId) {
+        ui.toast('数据组已切换，请在原条目中重新插入图片')
+        return
+      }
       if (data.location) {
         replaceSelection(`![图片](${data.location})`, 2, 4)
       } else {
@@ -368,8 +376,11 @@ async function imageHandler() {
       }
     } catch (error) {
       ui.toast(`上传错误：${error.message}`)
+    } finally {
+      imageUploading.value = false
     }
   }
+  input.click()
 }
 
 function insertInternalLink(page) {
@@ -381,6 +392,7 @@ function insertInternalLink(page) {
 }
 
 function emitSave() {
+  if (imageUploading.value) return
   const source = markdownText.value
   emit('save', {
     html: normalizeInternalLinks(markdownToHtml(source)),

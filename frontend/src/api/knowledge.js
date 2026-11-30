@@ -3,6 +3,7 @@ import { del, download, get, post, put } from './http'
 export const knowledgeApi = {
   getDataGroups: () => get('/api/dataGroups'),
   createDataGroup: (payload) => post('/api/dataGroups', payload),
+  updateDataGroup: (dataGroupId, payload) => put(`/api/dataGroups/${encodeURIComponent(dataGroupId)}`, payload),
   deleteDataGroup: (dataGroupId) => del(`/api/dataGroups/${encodeURIComponent(dataGroupId)}`),
 
   getSiteTitle: () => get('/api/siteTitle'),
@@ -28,6 +29,7 @@ export const knowledgeApi = {
   createPage: (groupId, payload) => post(`/api/pages/${encodeURIComponent(groupId)}`, payload),
   reorderPages: (groupId, ids) => put(`/api/pages/${encodeURIComponent(groupId)}/order`, { ids }),
   renamePage: (groupId, pageId, title) => put(`/api/pages/${encodeURIComponent(groupId)}/${encodeURIComponent(pageId)}`, { title }),
+  updatePageMeta: (groupId, pageId, payload) => put(`/api/pages/${encodeURIComponent(groupId)}/${encodeURIComponent(pageId)}/meta`, payload),
   updatePageStatus: (groupId, pageId, status) => put(`/api/pages/${encodeURIComponent(groupId)}/${encodeURIComponent(pageId)}/status`, { status }),
   deletePage: (groupId, pageId) => del(`/api/pages/${encodeURIComponent(groupId)}/${encodeURIComponent(pageId)}`),
 
@@ -45,11 +47,12 @@ export const knowledgeApi = {
   purgeRecycleItem: (itemId) => del(`/api/recycleBin/${encodeURIComponent(itemId)}`),
   emptyRecycleBin: () => del('/api/recycleBin'),
   createShareExport: (payload = {}, dataGroupId = '') => post(`/api/shareExport${dataGroupId ? `?dataGroup=${encodeURIComponent(dataGroupId)}` : ''}`, payload),
-  getNumbers: () => get('/api/numbers'),
   cleanupImages: () => post('/api/cleanup-images', {}),
-  uploadImage: (file) => {
+  uploadImage: async (file, dataGroupId = '') => {
+    if (!file) throw new Error('请选择图片')
+    if (file.size > 5 * 1024 * 1024) throw new Error('图片不能超过 5 MB')
     const form = new FormData()
     form.append('image', file)
-    return post('/api/upload', form)
+    return post(`/api/upload${dataGroupId ? `?dataGroup=${encodeURIComponent(dataGroupId)}` : ''}`, form)
   }
 }

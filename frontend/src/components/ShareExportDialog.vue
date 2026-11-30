@@ -1,11 +1,11 @@
 <template>
   <Teleport to="body">
-  <div v-if="open" class="share-export-overlay" @click.self="close">
+  <Transition name="modal">
+    <div v-if="open" class="share-export-overlay" @click.self="close">
     <form class="share-export-dialog" role="dialog" aria-modal="true" aria-labelledby="share-export-title" @submit.prevent="exportShare">
       <div class="share-export-head">
         <div>
           <h2 id="share-export-title">导出分享阅读</h2>
-          <p>导出的是可直接打开的静态页面，不依赖知识库服务继续运行。</p>
         </div>
         <button class="btn btn-sm" type="button" :disabled="exporting" aria-label="关闭导出窗口" @click="close">×</button>
       </div>
@@ -28,11 +28,11 @@
           spellcheck="false"
         >
       </label>
-      <p class="share-export-hint">填写运行知识库的电脑上的绝对路径，例如 <code>D:\Exports\分享阅读</code>，或留空使用默认目录。新目录会自动创建，非空目录不会覆盖。请分享整个文件夹，双击其中的 index.html 即可阅读；生成时需要运行知识库，阅读时不需要。</p>
+      <p class="share-export-hint">请输入服务器上的空文件夹绝对路径，例如 <code>D:\Exports\分享阅读</code>；留空使用默认目录。分享整个文件夹，打开 index.html 即可离线阅读。</p>
 
       <div v-if="result" class="share-export-result">
         <strong>导出完成</strong>
-        <span>已生成 {{ result.fileCount }} 个静态 HTML 页面。</span>
+        <span>已导出 {{ result.fileCount }} 个页面。</span>
         <span>数据组：{{ result.dataGroup.name }}</span>
         <code>{{ result.indexPath }}</code>
         <span v-for="warning in result.warnings" :key="warning">{{ warning }}</span>
@@ -47,7 +47,8 @@
         </button>
       </div>
     </form>
-  </div>
+    </div>
+  </Transition>
   </Teleport>
 </template>
 

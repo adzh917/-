@@ -1,16 +1,15 @@
 import { createMemoryHistory, createRouter } from 'vue-router'
+import { getActiveDataGroupId, setActiveDataGroupId } from '../utils/dataGroups'
 
 const AdminLayout = () => import('../views/admin/AdminLayout.vue')
-const AdminHomeView = () => import('../views/admin/AdminHomeView.vue')
-const AdminSectionView = () => import('../views/admin/AdminSectionView.vue')
+const DataGroupHome = () => import('../views/workspace/DataGroupHome.vue')
+const DashboardView = () => import('../views/workspace/DashboardView.vue')
+const EntriesView = () => import('../views/workspace/EntriesView.vue')
+const ProjectView = () => import('../views/workspace/ProjectView.vue')
 const AdminContentView = () => import('../views/admin/AdminContentView.vue')
 const AdminIntroContentView = () => import('../views/admin/AdminIntroContentView.vue')
-const AdminHomeActions = () => import('../views/admin/AdminHomeActions.vue')
-const AdminSectionActions = () => import('../views/admin/AdminSectionActions.vue')
 const ReadonlyLayout = () => import('../views/readonly/ReadonlyLayout.vue')
 const ReadonlyLoginView = () => import('../views/readonly/ReadonlyLoginView.vue')
-const ReadonlyHomeView = () => import('../views/readonly/ReadonlyHomeView.vue')
-const ReadonlySectionView = () => import('../views/readonly/ReadonlySectionView.vue')
 const ReadonlyContentView = () => import('../views/readonly/ReadonlyContentView.vue')
 const ReadonlyIntroContentView = () => import('../views/readonly/ReadonlyIntroContentView.vue')
 const VueBareView = () => import('../views/diagnostics/VueBareView.vue')
@@ -118,18 +117,14 @@ const router = createRouter({
         {
           path: '',
           name: 'admin-home',
-          components: {
-            default: AdminHomeView,
-            headerActions: AdminHomeActions
-          }
+          component: DataGroupHome
         },
+        { path: 'dashboard', name: 'admin-dashboard', component: DashboardView },
+        { path: 'entries', name: 'admin-entries', component: EntriesView },
         {
           path: 'section/:tabId',
           name: 'admin-section',
-          components: {
-            default: AdminSectionView,
-            headerActions: AdminSectionActions
-          }
+          component: ProjectView
         },
         { path: 'intro', name: 'admin-intro', component: AdminIntroContentView },
         { path: 'content/:pageId', name: 'admin-content', component: AdminContentView }
@@ -164,9 +159,11 @@ const router = createRouter({
       path: '/readonly',
       component: ReadonlyLayout,
       children: [
-        { path: '', name: 'readonly-home', component: ReadonlyHomeView },
+        { path: '', name: 'readonly-home', component: DataGroupHome },
+        { path: 'dashboard', name: 'readonly-dashboard', component: DashboardView },
+        { path: 'entries', name: 'readonly-entries', component: EntriesView },
         { path: 'intro', name: 'readonly-intro', component: ReadonlyIntroContentView },
-        { path: 'section/:tabId', name: 'readonly-section', component: ReadonlySectionView },
+        { path: 'section/:tabId', name: 'readonly-section', component: ProjectView },
         { path: 'content/:pageId', name: 'readonly-content', component: ReadonlyContentView }
       ]
     }
@@ -176,11 +173,15 @@ const router = createRouter({
 router.afterEach((to) => {
   const titleMap = {
     'admin-home': '知识库',
+    'admin-dashboard': '仪表盘 · 知识库',
+    'admin-entries': '全部条目 · 知识库',
     'admin-intro': '知识库',
     'admin-section': '知识库',
     'admin-content': '知识库',
     'readonly-login': 'LIBRARY TERMINAL',
     'readonly-home': '知识库 · 终端',
+    'readonly-dashboard': '仪表盘 · 阅读空间',
+    'readonly-entries': '全部条目 · 阅读空间',
     'readonly-intro': '知识库 · 终端',
     'readonly-section': '知识库 · 终端',
     'readonly-content': '知识库 · 终端',
@@ -194,13 +195,20 @@ router.afterEach((to) => {
 })
 
 router.beforeEach((to) => {
+  const mode = to.path.startsWith('/readonly') ? 'readonly' : 'admin'
+  if (typeof to.query.dataGroup === 'string') setActiveDataGroupId(mode, to.query.dataGroup)
   if (to.path.startsWith('/readonly') && to.name !== 'readonly-login') {
     if (sessionStorage.getItem('readonly_auth') !== '1') {
-      return { name: 'readonly-login' }
+      return { name: 'readonly-login', query: { redirect: to.fullPath } }
     }
   }
   if (to.name === 'readonly-login' && sessionStorage.getItem('readonly_auth') === '1') {
     return { name: 'readonly-home' }
+  }
+  if ((String(to.name).startsWith('admin-') || String(to.name).startsWith('readonly-')) &&
+      !['admin-home', 'readonly-home', 'readonly-login'].includes(to.name) && !to.query.dataGroup) {
+    const dataGroup = getActiveDataGroupId(mode) || 'data'
+    return { ...to, query: { ...to.query, dataGroup }, replace: true }
   }
 })
 

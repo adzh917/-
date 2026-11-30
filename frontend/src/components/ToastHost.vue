@@ -1,9 +1,9 @@
 <template>
-  <div id="toastContainer">
+  <TransitionGroup id="toastContainer" name="toast" tag="div">
     <div v-for="toast in ui.toasts" :key="toast.id" class="toast">
       {{ toast.message }}
     </div>
-  </div>
+  </TransitionGroup>
 </template>
 
 <script setup>

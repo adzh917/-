@@ -1,27 +1,29 @@
 <template>
-  <div v-if="dialog" class="modal-overlay" @click.self="cancel">
-    <form class="modal" @submit.prevent="confirm">
-      <h3>{{ dialog.title }}</h3>
-      <input
-        v-if="dialog.type === 'prompt'"
-        ref="inputRef"
-        v-model="inputValue"
-        type="text"
-        :placeholder="dialog.placeholder"
-      />
-      <p v-else>{{ dialog.message }}</p>
-      <div class="modal-actions">
-        <button class="btn btn-sm" type="button" @click="cancel">取消</button>
-        <button
-          class="btn btn-sm"
-          :class="dialog.type === 'confirm' ? 'btn-danger' : 'btn-primary'"
-          type="submit"
-        >
-          {{ dialog.confirmText }}
-        </button>
-      </div>
-    </form>
-  </div>
+  <Transition name="modal">
+    <div v-if="dialog" class="modal-overlay" @click.self="cancel">
+      <form class="modal" @submit.prevent="confirm">
+        <h3>{{ dialog.title }}</h3>
+        <input
+          v-if="dialog.type === 'prompt'"
+          ref="inputRef"
+          v-model="inputValue"
+          type="text"
+          :placeholder="dialog.placeholder"
+        />
+        <p v-else>{{ dialog.message }}</p>
+        <div class="modal-actions">
+          <button class="btn btn-sm" type="button" @click="cancel">取消</button>
+          <button
+            class="btn btn-sm"
+            :class="dialog.type === 'confirm' ? 'btn-danger' : 'btn-primary'"
+            type="submit"
+          >
+            {{ dialog.confirmText }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </Transition>
 </template>
 
 <script setup>

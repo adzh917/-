@@ -8,7 +8,6 @@ const DATA_GROUP_TYPE = 'local-knowledge-data-group';
 
 const EMPTY_DATA_FILES = {
   'siteTitle.json': { title: '知识库' },
-  'intro.json': { content: '<p>欢迎来到知识库。</p>' },
   'siteAppearance.json': { useSpecialLogo: false },
   'nav.json': [],
   'groups.json': {},
@@ -57,14 +56,16 @@ function ensureDir(dir) {
   if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
 }
 
-function createMarker(id, name, createdAt = nowIso()) {
+function createMarker(id, name, createdAt = nowIso(), metadata = {}) {
   return {
     type: DATA_GROUP_TYPE,
     version: 1,
     id,
     name: name || id,
     independent: true,
-    createdAt
+    createdAt,
+    description: metadata.description || '',
+    cover: metadata.cover || ''
   };
 }
 
@@ -96,6 +97,8 @@ function listDataGroups() {
       path: dataDir,
       markerFile: DATA_GROUP_MARKER,
       createdAt: marker.createdAt || null,
+      description: marker.description || '',
+      cover: marker.cover || '',
       isDefault: marker.id === DEFAULT_DATA_GROUP_ID
     });
   }
@@ -120,7 +123,7 @@ function getDataGroupDir(dataGroupId) {
   return getDataGroup(dataGroupId).path;
 }
 
-function createDataGroup({ name } = {}) {
+function createDataGroup({ name, description = '', cover = '' } = {}) {
   const readableName = String(name || '').trim() || '新数据组';
   const stamp = new Date().toISOString().replace(/[-:TZ.]/g, '').slice(0, 14);
   const base = `data-${slugify(readableName) || stamp}`;
@@ -135,7 +138,7 @@ function createDataGroup({ name } = {}) {
   const dataDir = path.join(ROOT_DIR, id);
   ensureDir(dataDir);
   ensureDir(path.join(dataDir, 'uploads'));
-  writeMarker(dataDir, createMarker(id, readableName));
+  writeMarker(dataDir, createMarker(id, readableName, nowIso(), { description, cover }));
 
   for (const [filename, data] of Object.entries(EMPTY_DATA_FILES)) {
     fs.writeFileSync(path.join(dataDir, filename), JSON.stringify(data, null, 2), 'utf-8');
@@ -148,6 +151,13 @@ function getUploadDirForDataGroup(dataGroupId) {
   const id = resolveDataGroupId(dataGroupId);
   if (id === DEFAULT_DATA_GROUP_ID) return UPLOAD_DIR;
   return path.join(getDataGroupDir(id), 'uploads');
+}
+
+function updateDataGroup(dataGroupId, metadata) {
+  const group = getDataGroup(dataGroupId);
+  if (group.id !== dataGroupId) return null;
+  writeMarker(group.path, { ...readMarker(group.path), ...metadata });
+  return getDataGroup(dataGroupId);
 }
 
 function getUploadPublicPath(dataGroupId, filename) {
@@ -166,5 +176,6 @@ module.exports = {
   getUploadPublicPath,
   isSafeDataGroupId,
   listDataGroups,
-  resolveDataGroupId
+  resolveDataGroupId,
+  updateDataGroup
 };

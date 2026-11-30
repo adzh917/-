@@ -19,7 +19,8 @@
       <span class="sep">/</span>
       <strong>{{ pageTitle }}</strong>
     </div>
-    <h1 class="page-title">{{ pageTitle }}</h1>
+    <div class="readonly-entry-heading"><div><span class="eyebrow">{{ currentTab?.name || 'ENTRY' }}</span><h1 class="page-title">{{ pageTitle }}</h1><p v-if="pageSummary" class="page-summary">{{ pageSummary }}</p><div v-if="pageTags.length" class="tag-list"><span v-for="tag in pageTags" :key="tag" class="tag">{{ tag }}</span></div></div></div>
+    <div v-if="pageCover" class="page-reference-image"><img :src="pageCover" alt="条目封面"></div>
     <div
       class="page-content intro-reveal"
       :class="{ 'has-drop-cap': dropCap, 'has-paragraph-indent': paragraphIndent }"
@@ -46,6 +47,9 @@ const loading = ref(true)
 const { ready, showLoader } = useReadonlyLoadGate(loading)
 const nav = ref([])
 const pageTitle = ref('页面')
+const pageSummary = ref('')
+const pageCover = ref('')
+const pageTags = ref([])
 const contentHtml = ref('<p>暂无内容</p>')
 const dropCap = ref(true)
 const paragraphIndent = ref(true)
@@ -78,6 +82,9 @@ async function loadData() {
       pageTitle.value = page?.title || '页面'
     }
     contentHtml.value = contentData.content || '<p>暂无内容</p>'
+    pageSummary.value = contentData.summary || ''
+    pageCover.value = contentData.cover || ''
+    pageTags.value = contentData.tags || []
     dropCap.value = contentData.dropCap !== false
     paragraphIndent.value = contentData.paragraphIndent !== false
     pageStatus.value = contentData.status || 'draft'
