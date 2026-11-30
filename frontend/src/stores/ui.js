@@ -5,7 +5,10 @@ let toastId = 0
 export const useUiStore = defineStore('ui', {
   state: () => ({
     toasts: [],
-    dialog: null
+    dialog: null,
+    contextExportOpen: false,
+    recycleBinOpen: false,
+    shareExportOpen: false
   }),
   actions: {
     toast(message) {

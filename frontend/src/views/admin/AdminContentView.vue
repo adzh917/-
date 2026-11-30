@@ -3,18 +3,29 @@
   <div class="page-meta">
     <h1>{{ pageTitle }}</h1>
     <div v-if="!editing" class="page-actions">
-      <label class="page-option">
-        <input v-model="dropCap" type="checkbox">
-        <span>首字下沉</span>
+      <label class="page-option page-status-option">
+        <span>标记</span>
+        <select v-model="pageStatus" :disabled="statusChanging" @change="changePageStatus">
+          <option v-for="option in PAGE_STATUS_OPTIONS" :key="option.value" :value="option.value">{{ option.label }}</option>
+        </select>
       </label>
-      <label class="page-option">
-        <input v-model="paragraphIndent" type="checkbox">
-        <span>段首缩进</span>
-      </label>
-      <button class="btn btn-sm" type="button" title="重命名此页面" @click="renameCurrentPage">重命名</button>
-      <button class="btn btn-sm" type="button" @click="enterEditMode">编辑</button>
+      <template v-if="pageStatus !== 'final'">
+        <label class="page-option">
+          <input v-model="dropCap" type="checkbox">
+          <span>首字下沉</span>
+        </label>
+        <label class="page-option">
+          <input v-model="paragraphIndent" type="checkbox">
+          <span>段首缩进</span>
+        </label>
+        <button class="btn btn-sm" type="button" title="重命名此页面" @click="renameCurrentPage">重命名</button>
+        <button class="btn btn-sm" type="button" title="编辑正文" @click="enterEditMode">编辑</button>
+      </template>
+      <span v-else class="page-lock-badge">定稿保护</span>
     </div>
   </div>
+
+  <p v-if="!editing && pageStatus === 'final'" class="page-protection-note">此条目已定稿，正文编辑已锁定。将标记改为“未定稿”后才能继续编辑。</p>
 
   <div v-if="conflicts.length > 0" class="conflict-warning">
     编号冲突：其他页面也使用了此编号：
@@ -55,6 +66,7 @@ import { useKnowledgeStore } from '../../stores/knowledge'
 import { useUiStore } from '../../stores/ui'
 import { extractNumberFromContent } from '../../utils/id'
 import { navigateInternalPageLink } from '../../utils/internalLinks'
+import { PAGE_STATUS_OPTIONS, normalizePageStatus } from '../../constants/pageStatus'
 
 const route = useRoute()
 const router = useRouter()
@@ -65,8 +77,10 @@ const contentMarkdown = ref('')
 const pageTitle = ref('页面')
 const dropCap = ref(true)
 const paragraphIndent = ref(true)
+const pageStatus = ref('draft')
 const editing = ref(false)
 const loadingPage = ref(false)
+const statusChanging = ref(false)
 const revertingTypography = ref(false)
 const conflicts = ref([])
 const numberPanelRef = ref(null)
@@ -91,6 +105,7 @@ async function loadData() {
     contentMarkdown.value = contentData.markdown || ''
     dropCap.value = contentData.dropCap !== false
     paragraphIndent.value = contentData.paragraphIndent !== false
+    pageStatus.value = normalizePageStatus(contentData.status)
 
     resolvedGroupId.value = groupId.value || ''
     resolvedTabId.value = tabId.value || ''
@@ -116,7 +131,25 @@ async function loadData() {
 }
 
 function enterEditMode() {
+  if (pageStatus.value === 'final') {
+    ui.toast('定稿条目受保护，请先改为未定稿')
+    return
+  }
   editing.value = true
+}
+
+async function changePageStatus() {
+  if (!resolvedGroupId.value) return
+  statusChanging.value = true
+  try {
+    await knowledgeApi.updatePageStatus(resolvedGroupId.value, pageId.value, pageStatus.value)
+    ui.toast(`条目标记已改为${PAGE_STATUS_OPTIONS.find((option) => option.value === pageStatus.value)?.label || pageStatus.value}`)
+  } catch (error) {
+    ui.toast(`标记修改失败：${error.message}`)
+    await loadData()
+  } finally {
+    statusChanging.value = false
+  }
 }
 
 function cancelEdit() {

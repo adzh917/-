@@ -8,7 +8,10 @@ const pageRoutes = require('./routes/pages');
 const dataGroupRoutes = require('./routes/dataGroups');
 const { router: uploadRoutes, serveGroupUploads, uploadErrorHandler } = require('./routes/upload');
 const numberRoutes = require('./routes/numbers');
-const { FRONTEND_DIST_DIR, PUBLIC_DIR, UPLOAD_DIR } = require('./paths');
+const contextRoutes = require('./routes/context');
+const recycleBinRoutes = require('./routes/recycleBin');
+const shareExportRoutes = require('./routes/shareExport');
+const { FRONTEND_DIST_DIR, PUBLIC_DIR, SHARED_DIR, UPLOAD_DIR } = require('./paths');
 const { runWithDataGroup } = require('./storage/jsonStore');
 
 const JSON_BODY_LIMIT = process.env.JSON_BODY_LIMIT || '10mb';
@@ -39,6 +42,7 @@ function createApp({ serveFrontend = true } = {}) {
   app.use(jsonBodyErrorHandler);
   app.use('/uploads/:dataGroupId', serveGroupUploads);
   app.use('/uploads', express.static(UPLOAD_DIR));
+  app.use('/shared', express.static(SHARED_DIR));
   app.use('/api', dataGroupMiddleware);
   app.use('/api', dataGroupRoutes);
   app.use('/api', siteRoutes);
@@ -47,6 +51,9 @@ function createApp({ serveFrontend = true } = {}) {
   app.use('/api', pageRoutes);
   app.use('/api', uploadRoutes);
   app.use('/api', numberRoutes);
+  app.use('/api', contextRoutes);
+  app.use('/api', recycleBinRoutes);
+  app.use('/api', shareExportRoutes);
   app.use(uploadErrorHandler);
   app.use(apiErrorHandler);
 

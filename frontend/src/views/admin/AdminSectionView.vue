@@ -60,6 +60,12 @@
           <button class="btn btn-sm rename-page-btn" type="button" @click="renamePage(group, page)">✎</button>
           <button class="btn btn-sm btn-danger del-page-btn" type="button" @click="deletePage(group, page)">×</button>
         </div>
+        <label class="entry-status-control" @click.stop>
+          <span class="sr-only">条目标记</span>
+          <select :value="page.status || 'draft'" :aria-label="`修改${page.title}的标记`" @change="changePageStatus(group, page, $event.target.value)">
+            <option v-for="option in PAGE_STATUS_OPTIONS" :key="option.value" :value="option.value">{{ option.label }}</option>
+          </select>
+        </label>
       </div>
     </div>
   </section>
@@ -76,6 +82,7 @@ import { useUiStore } from '../../stores/ui'
 import { useSectionActionsStore } from '../../stores/sectionActions'
 import { generateId } from '../../utils/id'
 import { moveItem } from '../../utils/reorder'
+import { PAGE_STATUS_OPTIONS } from '../../constants/pageStatus'
 
 const route = useRoute()
 const store = useKnowledgeStore()
@@ -174,6 +181,18 @@ async function renamePage(group, page) {
     await loadData()
   } catch (error) {
     ui.toast(`重命名失败：${error.message}`)
+  }
+}
+
+async function changePageStatus(group, page, status) {
+  const previousStatus = page.status || 'draft'
+  if (status === previousStatus) return
+  try {
+    await knowledgeApi.updatePageStatus(group.id, page.id, status)
+    page.status = status
+    ui.toast(`条目标记已改为${PAGE_STATUS_OPTIONS.find((option) => option.value === status)?.label || status}`)
+  } catch (error) {
+    ui.toast(`标记修改失败：${error.message}`)
   }
 }
 

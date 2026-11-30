@@ -1,6 +1,9 @@
 const express = require('express');
 const { readJSON, writeJSON } = require('../storage/jsonStore');
 const { reorderByIds } = require('../utils/reorder');
+const { getDataGroup } = require('../storage/dataGroups');
+const { createRecycleItem } = require('../storage/recycleBin');
+const { normalizePage } = require('../storage/pageStatus');
 
 const router = express.Router();
 
@@ -62,14 +65,34 @@ router.put('/sections/:tabId/:groupId', (req, res) => {
 router.delete('/sections/:tabId/:groupId', (req, res) => {
   const groups = readJSON('groups.json') || {};
   const { tabId, groupId } = req.params;
-
-  if (groups[tabId]) {
-    groups[tabId] = groups[tabId].filter((group) => group.id !== groupId);
-    writeJSON('groups.json', groups);
-  }
+  const groupList = groups[tabId] || [];
+  const groupIndex = groupList.findIndex((group) => group.id === groupId);
+  if (groupIndex < 0) return res.status(404).json({ error: '组别不存在' });
 
   const pages = readJSON('pages.json') || {};
   const contents = readJSON('pageContents.json') || {};
+  const pageList = pages[groupId] || [];
+  const pageContents = Object.fromEntries(pageList
+    .filter((page) => contents[page.id])
+    .map((page) => [page.id, contents[page.id]]));
+  const dataGroup = getDataGroup(req.query.dataGroup);
+  createRecycleItem({
+    type: 'section',
+    dataGroupId: dataGroup.id,
+    dataGroupName: dataGroup.name,
+    label: `组别「${groupList[groupIndex].name}」`,
+    payload: {
+      tabId,
+      group: groupList[groupIndex],
+      groupIndex,
+      pages: pageList.map(normalizePage),
+      contents: pageContents
+    }
+  });
+
+  groups[tabId] = groupList.filter((group) => group.id !== groupId);
+  writeJSON('groups.json', groups);
+
   if (pages[groupId]) {
     pages[groupId].forEach((page) => delete contents[page.id]);
     delete pages[groupId];

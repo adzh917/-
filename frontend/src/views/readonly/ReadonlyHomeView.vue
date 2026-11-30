@@ -60,24 +60,3 @@ onMounted(async () => {
   }
 })
 </script>
-
-<style scoped>
-.readonly-home-header {
-  position: relative;
-  text-align: center;
-  padding: 3rem 0 2rem;
-  border-bottom: 1px solid var(--border);
-  margin-bottom: 3rem;
-}
-
-.logo-link {
-  position: absolute;
-  left: 0;
-  top: 50%;
-  transform: translateY(-50%);
-}
-
-.readonly-home-header h1 {
-  margin: 0;
-}
-</style>

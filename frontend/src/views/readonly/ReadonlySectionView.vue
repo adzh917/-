@@ -27,6 +27,7 @@
           <li v-for="page in pagesByGroup[group.id] || []" :key="page.id" class="entry-item">
             <RouterLink
               class="entry-link"
+              :class="{ 'is-final': page.status === 'final', 'is-incomplete': page.status === 'incomplete' }"
               :to="{ name: 'readonly-content', params: { pageId: page.id }, query: { tab: tabId, group: group.id } }"
             >
               {{ page.title }}

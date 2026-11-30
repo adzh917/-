@@ -12,6 +12,11 @@ data-*/
 public/uploads/*
 !public/uploads/.gitkeep
 
+# Runtime recycle bin and static share exports.
+.recycle-bin/
+public/shared/
+shared-exports/
+
 *.log
 npm-debug.log*
 yarn-debug.log*

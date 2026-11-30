@@ -1,6 +1,13 @@
 <template>
   <ReadonlyLoader :show="showLoader" />
-  <div v-if="ready" class="container">
+  <div
+    v-if="ready"
+    class="container readonly-content-container"
+    :class="{
+      'readonly-final-theme': pageStatus === 'final',
+      'readonly-incomplete-theme': pageStatus === 'incomplete'
+    }"
+  >
     <div class="breadcrumb">
       <RouterLink :to="{ name: 'readonly-home' }">首页</RouterLink>
       <template v-if="currentTab">
@@ -42,6 +49,7 @@ const pageTitle = ref('页面')
 const contentHtml = ref('<p>暂无内容</p>')
 const dropCap = ref(true)
 const paragraphIndent = ref(true)
+const pageStatus = ref('draft')
 const currentTab = computed(() => nav.value.find((tab) => tab.id === tabId.value))
 
 async function loadData() {
@@ -72,6 +80,7 @@ async function loadData() {
     contentHtml.value = contentData.content || '<p>暂无内容</p>'
     dropCap.value = contentData.dropCap !== false
     paragraphIndent.value = contentData.paragraphIndent !== false
+    pageStatus.value = contentData.status || 'draft'
   } finally {
     loading.value = false
   }

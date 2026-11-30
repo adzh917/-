@@ -1,8 +1,9 @@
-import { del, get, post, put } from './http'
+import { del, download, get, post, put } from './http'
 
 export const knowledgeApi = {
   getDataGroups: () => get('/api/dataGroups'),
   createDataGroup: (payload) => post('/api/dataGroups', payload),
+  deleteDataGroup: (dataGroupId) => del(`/api/dataGroups/${encodeURIComponent(dataGroupId)}`),
 
   getSiteTitle: () => get('/api/siteTitle'),
   updateSiteTitle: (title) => put('/api/siteTitle', { title }),
@@ -27,11 +28,23 @@ export const knowledgeApi = {
   createPage: (groupId, payload) => post(`/api/pages/${encodeURIComponent(groupId)}`, payload),
   reorderPages: (groupId, ids) => put(`/api/pages/${encodeURIComponent(groupId)}/order`, { ids }),
   renamePage: (groupId, pageId, title) => put(`/api/pages/${encodeURIComponent(groupId)}/${encodeURIComponent(pageId)}`, { title }),
+  updatePageStatus: (groupId, pageId, status) => put(`/api/pages/${encodeURIComponent(groupId)}/${encodeURIComponent(pageId)}/status`, { status }),
   deletePage: (groupId, pageId) => del(`/api/pages/${encodeURIComponent(groupId)}/${encodeURIComponent(pageId)}`),
 
   getPageContent: (pageId) => get(`/api/pageContent/${encodeURIComponent(pageId)}`),
   updatePageContent: (pageId, content, options = {}) => put(`/api/pageContent/${encodeURIComponent(pageId)}`, { content, ...options }),
   getAllPages: () => get('/api/allPages'),
+  getContextSnapshot: () => get('/api/contextSnapshot'),
+  buildContextPack: (payload) => post('/api/contextPack', payload),
+  exportContext: (payload) => download('/api/contextExport', {
+    method: 'POST',
+    body: JSON.stringify(payload)
+  }),
+  getRecycleBin: () => get('/api/recycleBin'),
+  restoreRecycleItem: (itemId) => post(`/api/recycleBin/${encodeURIComponent(itemId)}/restore`, {}),
+  purgeRecycleItem: (itemId) => del(`/api/recycleBin/${encodeURIComponent(itemId)}`),
+  emptyRecycleBin: () => del('/api/recycleBin'),
+  createShareExport: (payload = {}, dataGroupId = '') => post(`/api/shareExport${dataGroupId ? `?dataGroup=${encodeURIComponent(dataGroupId)}` : ''}`, payload),
   getNumbers: () => get('/api/numbers'),
   cleanupImages: () => post('/api/cleanup-images', {}),
   uploadImage: (file) => {

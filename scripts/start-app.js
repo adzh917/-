@@ -3,7 +3,7 @@ const path = require('path');
 
 const rootDir = path.resolve(__dirname, '..');
 const frontendDir = path.join(rootDir, 'frontend');
-const url = 'http://localhost:3000/';
+const url = 'http://127.0.0.1:3000/';
 
 function run(command, args, options = {}) {
   const result = spawnSync(command, args, {
@@ -28,7 +28,7 @@ console.log('Press Ctrl+C to stop.');
 run('node', ['server.js'], {
   cwd: rootDir,
   env: {
-    HOST: '0.0.0.0',
+    HOST: '127.0.0.1',
     PORT: '3000'
   }
 });

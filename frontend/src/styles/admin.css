@@ -687,7 +687,7 @@ a:hover {
     position: fixed;
     inset: 0;
     background: rgba(0, 0, 0, 0.35);
-    z-index: 200;
+    z-index: 1250;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -743,7 +743,7 @@ a:hover {
     padding: 0.8rem 1.4rem;
     border-radius: var(--radius);
     font-size: 0.9rem;
-    z-index: 300;
+    z-index: 1300;
     box-shadow: var(--shadow-md);
     animation: fadeInUp 0.3s ease;
     letter-spacing: 0.02em;
